@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="play">Spielen</string>
+    <string name="new_game">Neues Spiel</string>
+    <string name="resume">Weiterspielen</string>
+    <string name="resume_score">%1$s Punkte</string>
+    <string name="highscore">Highscore</string>
+    <string name="settings">Einstellungen</string>
+    <string name="back">Zurück</string>
+    <string name="home">Startseite</string>
+    <string name="again">Nochmal</string>
+    <string name="combo">Combo %1$d</string>
+    <string name="lines_cleared">%1$d Linien!</string>
+    <string name="new_record">Neuer Highscore!</string>
+    <string name="game_over">Kein Platz mehr</string>
+    <string name="stat_lines">Linien</string>
+    <string name="stat_combo">Beste Combo</string>
+    <string name="score">Punkte</string>
+    <string name="discard_title">Neues Spiel starten?</string>
+    <string name="discard_text">Dein laufendes Spiel mit %1$s Punkten geht dabei verloren.</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="section_game">Spiel</string>
+    <string name="section_feedback">Ton und Vibration</string>
+    <string name="section_look">Darstellung</string>
+    <string name="fair_pieces">Schlaue Teile</string>
+    <string name="fair_pieces_text">An: Alle drei Teile sind in mindestens einer Reihenfolge legbar, und passende Teile für volle Reihen kommen öfter; aus: Es entscheidet der reine Zufall.</string>
+    <string name="sound">Sound</string>
+    <string name="haptics">Vibration</string>
+    <string name="particles">Partikel</string>
+    <string name="particles_text">Funken und Konfetti beim Auflösen</string>
+    <string name="theme">Design</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
+    <string name="amoled">AMOLED-Schwarz</string>
+    <string name="amoled_text">Reines Schwarz im dunklen Design</string>
+    <string name="reduced_motion">Animationen sind reduziert, weil dein System das so vorgibt.</string>
+    <string name="board_description">Spielfeld, %1$d von 64 Feldern belegt</string>
+    <string name="piece_description">Teil %1$d, %2$d mal %3$d Felder</string>
+</resources>

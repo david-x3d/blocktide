@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Fugenlos</string>
+    <string name="play">Play</string>
+    <string name="new_game">New game</string>
+    <string name="resume">Continue</string>
+    <string name="resume_score">%1$s points</string>
+    <string name="highscore">Highscore</string>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="home">Home</string>
+    <string name="again">Play again</string>
+    <string name="combo">Combo %1$d</string>
+    <string name="lines_cleared">%1$d lines!</string>
+    <string name="new_record">New highscore!</string>
+    <string name="game_over">No space left</string>
+    <string name="stat_lines">Lines</string>
+    <string name="stat_combo">Best combo</string>
+    <string name="score">Score</string>
+    <string name="discard_title">Start a new game?</string>
+    <string name="discard_text">Your current game with %1$s points will be lost.</string>
+    <string name="cancel">Cancel</string>
+    <string name="section_game">Game</string>
+    <string name="section_feedback">Sound and touch</string>
+    <string name="section_look">Appearance</string>
+    <string name="fair_pieces">Smart pieces</string>
+    <string name="fair_pieces_text">On, every set of three can be placed in at least one order and pieces that complete lines come up more often; off, pure chance decides.</string>
+    <string name="sound">Sound</string>
+    <string name="haptics">Vibration</string>
+    <string name="particles">Particles</string>
+    <string name="particles_text">Sparks and confetti when lines clear</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="amoled">AMOLED black</string>
+    <string name="amoled_text">Pure black background in dark mode</string>
+    <string name="reduced_motion">Animations are reduced because your system asks for it.</string>
+    <string name="board_description">Board, %1$d of 64 cells filled</string>
+    <string name="piece_description">Piece %1$d, %2$d by %3$d cells</string>
+</resources>

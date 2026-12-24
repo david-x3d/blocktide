@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "fugenlos"
 include(":core")
+include(":app")
