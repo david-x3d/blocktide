@@ -1,0 +1,77 @@
+package app.blockgrid.core
+
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PieceGeneratorTest {
+    @Test fun `fair sets are solvable even on crowded boards`() {
+        val random = Random(1)
+        repeat(5_000) {
+            val board = Board(random.nextLong() or random.nextLong()).resolved()
+            val shapes = FairGenerator.next(board, random).map { it.shape }
+            assertNotNull("$board $shapes", SetSolver.solve(board, shapes))
+        }
+    }
+
+    @Test fun `solver agrees with naive search and its solutions can be replayed`() {
+        val random = Random(2)
+        var unsolvable = 0
+        repeat(400) {
+            val board = Board(random.nextLong() or random.nextLong()).resolved()
+            val shapes = RandomGenerator.next(board, random).map { it.shape }
+            val solution = SetSolver.solve(board, shapes)
+            assertEquals(NaiveBoard(board).canPlaceAll(shapes), solution != null)
+            if (solution == null) { unsolvable++; return@repeat }
+            var current = board
+            for ((index, row, col) in solution) {
+                assertTrue(current.fits(shapes[index], row, col))
+                current = current.with(shapes[index].maskAt(row, col)).resolved()
+            }
+        }
+        assertTrue("the check must see both outcomes", unsolvable in 1..399)
+    }
+
+    @Test fun `random mode draws every shape equally often`() {
+        val random = Random(3)
+        val counts = IntArray(Shapes.all.size)
+        repeat(37_000) { RandomGenerator.next(Board.EMPTY, random).forEach { counts[it.shape.id]++ } }
+        counts.forEach { assertTrue("$it", it in 2_700..3_300) }
+    }
+
+    @Test fun `fair mode prefers pieces that complete lines but stays varied`() {
+        val board = boardOf(
+            "#####...", "........", "........", "........",
+            "........", "........", "........", "........",
+        )
+        val random = Random(4)
+        fun share(generator: PieceGenerator) =
+            (0 until 4_000).count { generator.next(board, random).any { p -> p.shape.toString().startsWith("###") } } / 4_000.0
+        val fair = share(FairGenerator)
+        val chance = share(RandomGenerator)
+        assertTrue("fair $fair vs random $chance", fair > chance + 0.05 && fair < 0.97)
+        val seen = (0 until 3_000).flatMap { FairGenerator.next(board, random) }.map { it.shape.id }.toSet()
+        assertEquals(Shapes.all.size, seen.size)
+    }
+
+    @Test fun `pieces of a set have different colors`() {
+        val random = Random(5)
+        repeat(200) {
+            assertEquals(3, FairGenerator.next(Board.EMPTY, random).map { it.color }.toSet().size)
+            assertEquals(3, RandomGenerator.next(Board.EMPTY, random).map { it.color }.toSet().size)
+        }
+    }
+
+    @Test fun `generating a fair set is fast`() {
+        val random = Random(6)
+        val boards = List(2_000) { Board(random.nextLong() and random.nextLong()).resolved() }
+        boards.forEach { FairGenerator.next(it, random) }
+        val start = System.nanoTime()
+        boards.forEach { FairGenerator.next(it, random) }
+        val micros = (System.nanoTime() - start) / 1_000 / boards.size
+        println("fair set: $micros µs on average")
+        assertTrue(micros < 5_000)
+    }
+}
