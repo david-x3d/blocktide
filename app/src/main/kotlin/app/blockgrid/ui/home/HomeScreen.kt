@@ -134,7 +134,7 @@ private fun Actions(highscore: Long, resumable: GameState?, onResume: () -> Unit
             textAlign = TextAlign.Center,
             maxLines = 1,
         )
-        HighscoreBadge(highscore, progress = 1f, height = 60.dp)
+        HighscoreBadge(highscore, progress = 0f, height = 60.dp)
         Spacer(Modifier)
         if (resumable != null) {
             BigButton(stringResource(R.string.resume), R.drawable.ic_play_arrow, onResume)

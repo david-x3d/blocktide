@@ -58,6 +58,7 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -127,7 +128,7 @@ fun GameScreen(
     stage.particlesEnabled = viewModel.settings.particles
 
     // A look that changes together with the palette rolls in as a wave, a theme change is instant.
-    var shownPalette by remember { mutableStateOf(palette) }
+    var shownPalette by remember { mutableIntStateOf(palette) }
     LaunchedEffect(look) {
         stage.changeLook(look, animated = shownPalette != palette && game.moves > 0)
         shownPalette = palette

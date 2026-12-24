@@ -15,7 +15,6 @@
     <string name="game_over">Kein Platz mehr</string>
     <string name="stat_lines">Linien</string>
     <string name="stat_combo">Beste Combo</string>
-    <string name="score">Punkte</string>
     <string name="discard_title">Neues Spiel starten?</string>
     <string name="discard_text">Dein laufendes Spiel mit %1$s Punkten geht dabei verloren.</string>
     <string name="cancel">Abbrechen</string>

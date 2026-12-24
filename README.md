@@ -18,6 +18,31 @@ Komplett offline: keine Werbung, kein Tracking, keine Internet-Berechtigung.
 
 ## Bauen und testen
 
+Voraussetzungen: JDK 17 oder neuer und das Android SDK mit Plattform 37.2.
+
 ```
-./gradlew :core:test
+./gradlew :core:test                 # Spiellogik und Simulation von 1.000 Spielen
+./gradlew :app:testDebugUnitTest     # Animationen, Farben, Layouts und Gesten
+./gradlew :app:lintDebug
+./gradlew :app:assembleDebug         # Debug-APK
+./gradlew :app:assemblePreview       # optimiert wie Release, mit Debug-Schlüssel: für Tests der Bildrate
 ```
+
+`-Pscreenshots=<Ordner>` speichert bei den App-Tests Bilder aller Bildschirme und Farbschemata.
+
+Für einen signierten Release-Build `keystore.properties` mit `storeFile`, `storePassword`, `keyAlias` und
+`keyPassword` anlegen und `./gradlew :app:bundleRelease` ausführen. Die Datei ist von Git ausgeschlossen.
+
+## Umbenennen
+
+Der App-Name steht nur in `app/src/main/res/values/strings.xml` (`app_name`), die ID in `app/build.gradle.kts`
+(`applicationId`). Nach der ersten Veröffentlichung darf sich die ID nicht mehr ändern.
+
+## Sounds
+
+`python3 tools/synth_sounds.py` erzeugt alle Sounds neu (braucht numpy, scipy und ffmpeg).
+
+## Fremde Bestandteile
+
+- Schrift: Google Sans Flex, SIL Open Font License (Text in `app/src/main/assets/licenses`), auf lateinische Zeichen reduziert.
+- Symbole: Material Symbols, Apache License 2.0.

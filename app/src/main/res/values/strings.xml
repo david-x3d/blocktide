@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Fugenlos</string>
     <string name="play">Play</string>
     <string name="new_game">New game</string>
@@ -11,12 +11,12 @@
     <string name="home">Home</string>
     <string name="again">Play again</string>
     <string name="combo">Combo %1$d</string>
-    <string name="lines_cleared">%1$d lines!</string>
+    <!-- Only shown for two or more lines. -->
+    <string name="lines_cleared" tools:ignore="PluralsCandidate">%1$d lines!</string>
     <string name="new_record">New highscore!</string>
     <string name="game_over">No space left</string>
     <string name="stat_lines">Lines</string>
     <string name="stat_combo">Best combo</string>
-    <string name="score">Score</string>
     <string name="discard_title">Start a new game?</string>
     <string name="discard_text">Your current game with %1$s points will be lost.</string>
     <string name="cancel">Cancel</string>
@@ -36,6 +36,6 @@
     <string name="amoled">AMOLED black</string>
     <string name="amoled_text">Pure black background in dark mode</string>
     <string name="reduced_motion">Animations are reduced because your system asks for it.</string>
-    <string name="board_description">Board, %1$d of 64 cells filled</string>
-    <string name="piece_description">Piece %1$d, %2$d by %3$d cells</string>
+    <string name="board_description" tools:ignore="PluralsCandidate">Board, %1$d of 64 cells filled</string>
+    <string name="piece_description" tools:ignore="PluralsCandidate">Piece %1$d, %2$d by %3$d cells</string>
 </resources>
