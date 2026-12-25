@@ -174,14 +174,14 @@ class AppFlowTest {
         screenshot("drag_preview")
         release()
         assertEquals(4, viewModel.game!!.combo)
-        assertEquals(4_484L + 2 + 40, viewModel.game!!.score)
+        assertEquals(4_484L + 2 + 400, viewModel.game!!.score)
         frames(130); screenshot("clear_1")
         frames(150); screenshot("clear_2")
         // The next piece goes down while the effects still run.
         pickUp(1); frames(32); moveTo(1, 3, 5); frames(16); release()
         assertNull(viewModel.game!!.tray[1])
         frames(1_500)
-        rule.onNodeWithTag("score").assertTextEquals("4.529")
+        rule.onNodeWithTag("score").assertTextEquals("4.889")
     }
 
     @Test fun `an occupied target sends the piece back`() {

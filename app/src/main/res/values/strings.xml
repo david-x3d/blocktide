@@ -16,7 +16,6 @@
     <string name="new_record">New highscore!</string>
     <string name="game_over">No space left</string>
     <string name="stat_lines">Lines</string>
-    <string name="board_cleared">All clear!</string>
     <string name="stat_combo">Best combo</string>
     <string name="discard_title">Start a new game?</string>
     <string name="discard_text">Your current game with %1$s points will be lost.</string>

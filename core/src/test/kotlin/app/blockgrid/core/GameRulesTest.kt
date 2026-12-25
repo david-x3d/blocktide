@@ -45,7 +45,7 @@ class GameRulesTest {
         assertEquals(1 shl 3, result.clearedCols)
         assertEquals(15, result.clearedMask.countOneBits())
         assertEquals(Board.cellMask(7, 0), result.after.board.bits)
-        assertEquals(1L + 20, result.after.score)
+        assertEquals(1L + 100 * 4 * 1, result.after.score)
         assertEquals(1, result.after.combo)
     }
 
@@ -57,7 +57,7 @@ class GameRulesTest {
         val result = stateOf(board, "###/###/###").play(0, 5, 0)
         assertEquals(6, result.lines)
         assertTrue(result.after.board.isEmpty)
-        assertEquals(9L + 300, result.after.score)
+        assertEquals(9L + 100 * 36, result.after.score)
     }
 
     @Test fun `cleared cells lose their color, others keep it`() {
@@ -72,7 +72,7 @@ class GameRulesTest {
     @Test fun `combo multiplies line points and survives two idle moves`() {
         var state = stateOf(rowNeedsOne, "#").play(0, 0, 7).after
         assertEquals(1, state.combo)
-        assertEquals(11L, state.score)
+        assertEquals(101L, state.score)
 
         repeat(2) { i ->
             state = stateLike(state, state.board, "#").play(0, 7, i).after
@@ -82,23 +82,8 @@ class GameRulesTest {
         state = stateLike(state, rowNeedsOne, "#").play(0, 0, 7).after
         assertEquals(2, state.combo)
         assertEquals(0, state.idleMoves)
-        assertEquals(before + 1 + 20, state.score)
+        assertEquals(before + 1 + 200, state.score)
         assertEquals(2, state.bestCombo)
-    }
-
-    @Test fun `line points grow with the number of lines and the combo`() {
-        assertEquals(listOf(0L, 10L, 20L, 60L, 120L, 200L, 300L), (0..6).map { GameRules.linePoints(it, 1) })
-        assertEquals(listOf(0L, 100L, 200L, 600L, 1_200L, 2_000L, 3_000L), (0..6).map { GameRules.linePoints(it, 10) })
-    }
-
-    @Test fun `an empty board pays a bonus from the sixth set on`() {
-        val early = stateOf(rowNeedsOne, "#").copy(moves = 14).play(0, 0, 7)
-        assertEquals(11L, early.points)
-        val late = stateOf(rowNeedsOne, "#").copy(moves = 15).play(0, 0, 7)
-        assertEquals(311L, late.points)
-        assertEquals(311L, late.after.score)
-        val notEmpty = stateOf(rowNeedsOne.with(Board.cellMask(5, 5)), "#").copy(moves = 15).play(0, 0, 7)
-        assertEquals(11L, notEmpty.points)
     }
 
     @Test fun `combo ends with the third idle move`() {
@@ -160,7 +145,7 @@ class GameRulesTest {
         )
         val result = GameRules.place(stateOf(board, "#../.#./..#"), 0, 0, 0)!!
         assertEquals(3, result.lines)
-        assertEquals(3 + 60L, result.points)
+        assertEquals(3 + 900L, result.points)
         assertEquals(Board.EMPTY, result.after.board)
     }
 }

@@ -13,8 +13,7 @@ Komplett offline: keine Werbung, kein Tracking, keine Internet-Berechtigung.
 - Drei Teile zur Auswahl, neue erst, wenn alle gelegt sind. Drehen geht nicht.
 - Formen: Linien, Quadrate, Rechtecke, L, J, T, S, Z, Ecken und Diagonalen mit zwei oder drei Feldern.
 - Volle Reihen und Spalten verschwinden gleichzeitig.
-- 1 Punkt pro gelegtem Feld. 1 bis 6 Linien auf einmal geben 10, 20, 60, 120, 200 oder 300 Punkte, mal Combo.
-- Ein komplett leeres Feld gibt ab dem sechsten Set 300 Bonuspunkte.
+- 1 Punkt pro gelegtem Feld, dazu 100 × Linien² × Combo.
 - Die Combo steigt mit jeder Auflösung und endet mit dem dritten Zug ohne Auflösung.
 - Ein Teil springt beim Antippen über den Finger und folgt ihm dann genau. Es zählen die Felder direkt unter dem Teil; ist dort besetzt, gilt die letzte gültige Position noch rund eine Zelle weiter.
 - Schlaue Teile (abschaltbar): Jedes Set ist garantiert legbar und folgt einem Rhythmus: aufbauen, großer Abräumer, aufbauen, Herausforderung. Bei vollem Feld kommt öfter Hilfe, im Laufe des Spiels kommen mehr Herausforderungen und ab 2.000 Punkten kaum noch Mini-Teile. Der Highscore spielt dabei keine Rolle.
