@@ -6,10 +6,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.blockgrid.core.DealContext
 import app.blockgrid.core.GameRules
 import app.blockgrid.core.GameState
 import app.blockgrid.core.MoveResult
 import app.blockgrid.core.PieceGenerator
+import app.blockgrid.core.Shape
 import app.blockgrid.data.GameStore
 import app.blockgrid.data.Saved
 import app.blockgrid.data.Settings
@@ -44,12 +46,17 @@ class GameViewModel(
             settings = saved.settings
             highscore = saved.highscore
             game = saved.game
+            lastSet = saved.game?.tray.orEmpty().mapNotNull { it?.shape }
             loaded = true
             refillTray()
         }
     }
 
+    /** The last set dealt, so that the next one brings something new. */
+    private var lastSet: List<Shape> = emptyList()
+
     fun newGame() {
+        lastSet = emptyList()
         game = GameState(bestAtStart = highscore, seed = random.nextInt())
         refillTray()
         persist()
@@ -75,8 +82,10 @@ class GameViewModel(
         val current = game?.takeIf { it.needsTray } ?: return
         val generator = PieceGenerator.of(settings.fairPieces)
         viewModelScope.launch {
-            val pieces = withContext(compute) { generator.next(current.board, random) }
+            val context = DealContext(current.score, lastSet)
+            val pieces = withContext(compute) { generator.next(current.board, random, context) }
             if (game === current) {
+                lastSet = pieces.map { it.shape }
                 game = current.withTray(pieces)
                 persist()
             }

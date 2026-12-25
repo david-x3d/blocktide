@@ -12,8 +12,8 @@ import app.blockgrid.core.CellColors
 import app.blockgrid.core.GameState
 import app.blockgrid.core.MoveResult
 import app.blockgrid.core.Piece
+import app.blockgrid.core.dropSpot
 import app.blockgrid.core.forEachCell
-import app.blockgrid.core.nearestFit
 import app.blockgrid.ui.theme.GameLook
 import kotlin.math.exp
 import kotlin.math.hypot
@@ -33,7 +33,7 @@ class GameStage {
     class Slot {
         var piece: Piece? = null
             internal set
-        /** Offset from the anchor, which is the finger while held and the tray otherwise. */
+        /** Offset from the anchor, which is [heldX]/[heldY] while held and the tray otherwise. */
         internal val x = Spring()
         internal val y = Spring()
         internal val scale = Spring(stiffness = 520f, damping = 0.55f)
@@ -148,8 +148,13 @@ class GameStage {
     var fillDone by mutableStateOf(false)
         private set
 
-    private var fingerX = 0f
-    private var fingerY = 0f
+    // The held piece moves relative to where it was picked up, not to the finger itself.
+    private var touchX = 0f
+    private var touchY = 0f
+    private var liftX = 0f
+    private var liftY = 0f
+    private var heldX = 0f
+    private var heldY = 0f
     private var fireworks = 0f
 
     private val random = Random(3)
@@ -244,15 +249,22 @@ class GameStage {
         val l = layout ?: return false
         val slot = slots[slotIndex]
         if (slot.piece == null || heldSlot >= 0 || fillTime >= 0f) return false
-        fingerX = x
-        fingerY = y
+        val shape = slot.piece?.shape ?: return false
+        touchX = x
+        touchY = y
+        liftX = l.liftCenterX(shape, slotIndex, x)
+        liftY = l.liftCenterY(shape, y)
+        heldX = liftX
+        heldY = liftY
         slot.delay = 0f
         slot.appear.target = 1f
         slot.held = true
-        // Re-anchor from tray to finger without a visible jump.
-        slot.x.value += l.slotCenterX(slotIndex) - x
-        slot.y.value += l.trayCenterY - y
-        aim(slot, l)
+        // The piece springs from the tray to its new anchor; moves of the finger apply at once.
+        slot.x.value += l.slotCenterX(slotIndex) - heldX
+        slot.y.value += l.trayCenterY - heldY
+        slot.x.target = 0f
+        slot.y.target = 0f
+        slot.scale.target = 1f
         if (reducedMotion) settleNow(slot)
         invalidate()
         return true
@@ -261,25 +273,18 @@ class GameStage {
     fun drag(x: Float, y: Float) {
         val l = layout ?: return
         val slot = slots.getOrNull(heldSlot) ?: return
-        fingerX = x
-        fingerY = y
-        aim(slot, l)
+        heldX = liftX + (x - touchX) * GameLayout.DRAG_RATIO
+        heldY = liftY + (y - touchY) * GameLayout.DRAG_RATIO
+        // A mere tap never places anything, and going back to the start cancels.
+        if (hypot(x - touchX, y - touchY) < l.cell * REST_ZONE) clearPreview() else aim(slot, l)
         invalidate()
     }
 
     private fun aim(slot: Slot, l: GameLayout) {
         val shape = slot.piece?.shape ?: return
-        val centerY = l.hoverCenterY(shape, fingerY)
-        // While the lift animation runs it chases the new height; afterwards the piece sticks to the finger.
-        val lifted = slot.scale.target == 1f && slot.scale.resting && slot.y.resting
-        slot.x.target = 0f
-        slot.y.target = centerY - fingerY
-        if (lifted) slot.y.snapTo(slot.y.target)
-        slot.scale.target = 1f
-
-        val row = (centerY - shape.rows * l.cell / 2 - l.boardTop) / l.cell
-        val col = (fingerX - shape.cols * l.cell / 2 - l.boardLeft) / l.cell
-        val cell = board.nearestFit(shape, row, col)
+        val row = (heldY - l.boardTop) / l.cell - shape.rows / 2f
+        val col = (heldX - l.boardLeft) / l.cell - shape.cols / 2f
+        val cell = board.dropSpot(shape, row, col, preview)
         if (cell == preview) return
         preview = cell
         previewLines = if (cell == null) 0L else board.with(shape.maskAt(cell.row, cell.col)).fullLinesMask()
@@ -291,8 +296,8 @@ class GameStage {
         val slot = slots.getOrNull(index) ?: return false
         slot.held = false
         layout?.let { l ->
-            slot.x.value += fingerX - l.slotCenterX(index)
-            slot.y.value += fingerY - l.trayCenterY
+            slot.x.value += heldX - l.slotCenterX(index)
+            slot.y.value += heldY - l.trayCenterY
             slot.x.target = 0f
             slot.y.target = 0f
             slot.scale.target = l.trayScale
@@ -318,12 +323,12 @@ class GameStage {
 
     fun centerX(index: Int): Float {
         val l = layout ?: return 0f
-        return (if (slots[index].held) fingerX else l.slotCenterX(index)) + slots[index].x.value
+        return (if (slots[index].held) heldX else l.slotCenterX(index)) + slots[index].x.value
     }
 
     fun centerY(index: Int): Float {
         val l = layout ?: return 0f
-        return (if (slots[index].held) fingerY else l.trayCenterY) + slots[index].y.value
+        return (if (slots[index].held) heldY else l.trayCenterY) + slots[index].y.value
     }
 
     // ---- Moves ----
@@ -561,6 +566,8 @@ class GameStage {
     }
 
     companion object {
+        /** Finger travel, in cells, below which a piece counts as not moved yet. */
+        const val REST_ZONE = 0.25f
         private const val FLASH = 0.09f
         private const val STAGGER = 0.032f
         private const val FLIGHT = 0.62f

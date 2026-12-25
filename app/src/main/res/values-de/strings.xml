@@ -22,7 +22,7 @@
     <string name="section_feedback">Ton und Vibration</string>
     <string name="section_look">Darstellung</string>
     <string name="fair_pieces">Schlaue Teile</string>
-    <string name="fair_pieces_text">An: Alle drei Teile sind in mindestens einer Reihenfolge legbar, und passende Teile für volle Reihen kommen öfter; aus: Es entscheidet der reine Zufall.</string>
+    <string name="fair_pieces_text">An: Alle drei Teile sind in mindestens einer Reihenfolge legbar, und manche Sets helfen dir gezielt beim Auflösen; aus: Es entscheidet der reine Zufall.</string>
     <string name="sound">Sound</string>
     <string name="haptics">Vibration</string>
     <string name="particles">Partikel</string>

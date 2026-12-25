@@ -40,20 +40,28 @@ class GameLayoutTest {
         }
     }
 
-    @Test fun `a finger can reach every row with every piece and never hides it`() = forEachLayout { name, l ->
+    @Test fun `every cell is in reach from wherever a piece is touched`() = forEachLayout { name, l ->
+        val ratio = GameLayout.DRAG_RATIO
+        for (shape in Shapes.all) for (slot in 0..2) for (fx in listOf(-0.49f, 0f, 0.49f)) for (fy in listOf(0.05f, 0.5f, 0.95f)) {
+            val x = l.slotCenterX(slot) + fx * l.slotWidth
+            val y = l.trayTop + fy * l.trayHeight
+            val startX = l.liftCenterX(shape, slot, x)
+            val startY = l.liftCenterY(shape, y)
+            val tag = "$name $shape slot $slot at $fx/$fy"
+            // The first and last spot in both directions, as positions of the finger.
+            val halfW = shape.cols * l.cell / 2
+            val halfH = shape.rows * l.cell / 2
+            assertTrue("$tag left", x + (l.boardLeft + halfW - startX) / ratio >= 0)
+            assertTrue("$tag right", x + (l.boardLeft + l.boardSize - halfW - startX) / ratio <= l.width)
+            assertTrue("$tag top", y + (l.boardTop + halfH - startY) / ratio >= 0)
+            assertTrue("$tag bottom", y + (l.boardBottom - halfH - startY) / ratio <= l.height - 20 * l.density)
+        }
+    }
+
+    @Test fun `a lifted piece is visible above the finger`() = forEachLayout { name, l ->
         for (shape in Shapes.all) {
-            val lowest = l.hoverCenterY(shape, l.reachBottom) + shape.rows * l.cell / 2
-            assertTrue("$name $shape bottom", lowest >= l.boardBottom - l.cell * 0.4f)
-            var previous = Float.NEGATIVE_INFINITY
-            var y = 0f
-            while (y <= l.reachBottom) {
-                val center = l.hoverCenterY(shape, y)
-                assertTrue("$name $shape moves with the finger", center > previous)
-                previous = center
-                y += 7f
-            }
-            val top = l.hoverCenterY(shape, 0f) - shape.rows * l.cell / 2
-            assertTrue("$name $shape top", top <= l.boardTop)
+            val centerY = l.liftCenterY(shape, l.trayCenterY)
+            assertTrue("$name $shape hidden", centerY + shape.rows * l.cell / 2 <= l.trayCenterY - 27 * l.density)
         }
     }
 

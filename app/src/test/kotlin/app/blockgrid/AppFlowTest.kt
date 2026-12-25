@@ -100,9 +100,14 @@ class AppFlowTest {
 
     private fun touchFor(slot: Int, row: Int, col: Int): Offset {
         val shape = viewModel.game!!.tray[slot]!!.shape
-        var y = 0f
-        while (layout.hoverCenterY(shape, y) < layout.boardTop + (row + shape.rows / 2f) * layout.cell) y += 1f
-        return Offset(layout.boardLeft + (col + shape.cols / 2f) * layout.cell, y)
+        val x = layout.slotCenterX(slot)
+        val y = layout.trayCenterY
+        val wantedX = layout.boardLeft + (col + shape.cols / 2f) * layout.cell
+        val wantedY = layout.boardTop + (row + shape.rows / 2f) * layout.cell
+        return Offset(
+            x + (wantedX - layout.liftCenterX(shape, slot, x)) / GameLayout.DRAG_RATIO,
+            y + (wantedY - layout.liftCenterY(shape, y)) / GameLayout.DRAG_RATIO,
+        )
     }
 
     private fun pickUp(slot: Int) = rule.onRoot().performTouchInput { down(Offset(layout.slotCenterX(slot), layout.trayCenterY)) }

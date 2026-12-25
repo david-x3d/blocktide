@@ -21,8 +21,6 @@ data class GameLayout(
     val trayHeight: Float,
     /** Size of tray pieces relative to board size. */
     val trayScale: Float,
-    /** Lowest point a finger can comfortably reach. */
-    val reachBottom: Float,
 ) {
     val boardSize: Float get() = cell * 8
     val boardBottom: Float get() = boardTop + boardSize
@@ -40,24 +38,24 @@ data class GameLayout(
     }
 
     /**
-     * Vertical center for a held [shape] so that it floats visibly above the finger. If the board
-     * reaches so far down that its last rows would be out of reach, the piece moves a bit faster
-     * than the finger near the bottom.
+     * Where the center of a piece goes when it is picked up: straight up from its slot to the lower
+     * edge of the board, or higher if the finger at [touchY] would hide it.
      */
-    fun hoverCenterY(shape: Shape, fingerY: Float): Float {
-        val gap = 60 * density
-        val natural = fingerY - gap
-        val lowest = reachBottom - gap
-        val start = boardBottom - 4 * cell
-        val bottom = if (lowest >= boardBottom || natural <= start || lowest <= start) {
-            natural
-        } else {
-            start + (natural - start) * (boardBottom - start) / (lowest - start)
-        }
-        return bottom - shape.rows * cell / 2
+    fun liftCenterY(shape: Shape, touchY: Float): Float =
+        minOf(boardBottom, touchY - 28 * density - shape.rows * cell / 2)
+
+    /** Usually the slot center; a touch beside the piece brings it closer to the finger. */
+    fun liftCenterX(shape: Shape, slot: Int, touchX: Float): Float {
+        val center = slotCenterX(slot)
+        val halfPiece = shape.cols * cell * trayScale / 2
+        val offset = touchX - center
+        return center + offset - offset.coerceIn(-halfPiece, halfPiece)
     }
 
     companion object {
+        /** A held piece moves this much farther than the finger, so the whole board is in easy reach. */
+        const val DRAG_RATIO = 1.5f
+
         fun compute(
             width: Float,
             height: Float,
@@ -90,7 +88,7 @@ data class GameLayout(
                 return GameLayout(
                     width, height, density, boardLeft, boardTop, cell,
                     sideLeft, boardTop, sideWidth, header,
-                    sideLeft, boardTop + header + dp(8), sideWidth, board - header - dp(8), scale, height - dp(20),
+                    sideLeft, boardTop + header + dp(8), sideWidth, board - header - dp(8), scale,
                 )
             }
 
@@ -106,7 +104,7 @@ data class GameLayout(
             return GameLayout(
                 width, height, density, boardLeft, boardTop, cell,
                 boardLeft, top + spare * 0.08f, board, header,
-                boardLeft, boardTop + board + gap + spare * 0.25f, board, tray, 0.5f, height - dp(20),
+                boardLeft, boardTop + board + gap + spare * 0.25f, board, tray, 0.5f,
             )
         }
     }

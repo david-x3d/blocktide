@@ -74,4 +74,50 @@ class PieceGeneratorTest {
         println("fair set: $micros µs on average")
         assertTrue(micros < 5_000)
     }
+
+    @Test fun `help comes on empty boards too but more often when it gets tight`() {
+        val random = Random(6)
+        fun gifts(board: Board) = (0 until 5_000).count { FairGenerator.mood(board, random) == FairGenerator.Mood.GIFT } / 5_000.0
+        val empty = gifts(Board.EMPTY)
+        val tight = gifts(Board((1L shl 45) - 1))
+        assertTrue("$empty $tight", empty in 0.11..0.17 && tight in 0.30..0.38)
+    }
+
+    @Test fun `smart sets clear clearly more lines than chance`() {
+        val board = boardOf(
+            "######..", "######..", "........", "...##...",
+            "...##...", "........", "#######.", "........",
+        )
+        val random = Random(7)
+        val naive = NaiveBoard(board)
+        val lines = Shapes.all.associateWith { shape ->
+            (0..63).filter { naive.fits(shape, it / 8, it % 8) }.maxOfOrNull { naive.place(shape, it / 8, it % 8).second } ?: 0
+        }
+        fun lines(generator: PieceGenerator) =
+            (0 until 4_000).sumOf { generator.next(board, random).sumOf { p -> lines.getValue(p.shape) } } / 4_000.0
+        val smart = lines(FairGenerator)
+        val chance = lines(RandomGenerator)
+        println("lines on offer per set: smart $smart, random $chance")
+        assertTrue("$smart vs $chance", smart > chance * 1.2)
+    }
+
+    @Test fun `a new set repeats at most one shape of the last one`() {
+        val random = Random(8)
+        var previous = emptyList<Shape>()
+        repeat(2_000) {
+            val set = FairGenerator.next(Board.EMPTY, random, DealContext(previous = previous)).map { it.shape }
+            assertTrue("$previous -> $set", set.count { it in previous } <= 1)
+            previous = set
+        }
+    }
+
+    @Test fun `tiny pieces become rare later in the game`() {
+        val random = Random(9)
+        fun tiny(score: Long) = (0 until 3_000).sumOf {
+            FairGenerator.next(Board.EMPTY, random, DealContext(score)).count { p -> p.shape.cellCount <= 2 }
+        }
+        val early = tiny(0)
+        val late = tiny(FairGenerator.TINY_LIMIT_SCORE)
+        assertTrue("$early -> $late", late < early / 2 && late > 0)
+    }
 }

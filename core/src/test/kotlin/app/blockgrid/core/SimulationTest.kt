@@ -14,11 +14,14 @@ class SimulationTest {
         val random = Random(seed)
         val generator = PieceGenerator.of(fair)
         var state = GameState(seed = seed)
+        var previous = emptyList<Shape>()
         var sets = 0
         var unsolvable = 0
         while (state.moves < MAX_MOVES) {
             if (state.needsTray) {
-                state = state.withTray(generator.next(state.board, random))
+                val pieces = generator.next(state.board, random, DealContext(state.score, previous))
+                previous = pieces.map { it.shape }
+                state = state.withTray(pieces)
                 sets++
                 if (!NaiveBoard(state.board).canPlaceAll(state.tray.map { it!!.shape })) unsolvable++
             }

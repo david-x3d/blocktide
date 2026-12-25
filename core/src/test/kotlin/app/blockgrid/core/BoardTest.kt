@@ -59,14 +59,23 @@ class BoardTest {
         }
     }
 
-    @Test fun `nearest fit snaps to the closest legal cell and gives up when too far`() {
+    @Test fun `the cells under the piece decide where it lands`() {
         val single = shapeOf("#")
-        assertEquals(Cell(2, 3), Board.EMPTY.nearestFit(single, 2.4f, 2.6f))
-        assertEquals(Cell(0, 0), Board.EMPTY.nearestFit(single, -0.6f, -0.3f))
-        assertNull(Board.EMPTY.nearestFit(single, -2f, 0f))
-        assertNull(Board.EMPTY.nearestFit(single, Float.NaN, 0f))
-        val blocked = Board.EMPTY.with(Board.cellMask(2, 3))
-        assertEquals(Cell(2, 2), blocked.nearestFit(single, 2.1f, 2.6f))
-        assertNull(blocked.nearestFit(single, 2f, 3f))
+        assertEquals(Cell(2, 3), Board.EMPTY.dropSpot(single, 2.4f, 2.6f))
+        assertNull("half outside", Board.EMPTY.dropSpot(single, -0.6f, 0f))
+        assertNull(Board.EMPTY.dropSpot(single, Float.NaN, 0f))
+        val blocked = Board(Board.cellMask(2, 3))
+        assertNull("no jump to a free neighbour", blocked.dropSpot(single, 2.1f, 2.6f))
+    }
+
+    @Test fun `the last legal spot sticks while the piece stays close`() {
+        val single = shapeOf("#")
+        val blocked = Board(Board.cellMask(2, 3))
+        val last = Cell(2, 2)
+        assertEquals(last, blocked.dropSpot(single, 2f, 3f, last))
+        assertNull("too far", blocked.dropSpot(single, 2f, 3.2f, last))
+        assertEquals("off the edge", Cell(0, 0), Board.EMPTY.dropSpot(single, -0.9f, 0f, Cell(0, 0)))
+        assertEquals("a legal cell always wins", Cell(2, 4), blocked.dropSpot(single, 2f, 4f, Cell(2, 5)))
+        assertNull("taken meanwhile", blocked.dropSpot(single, 2f, 3f, Cell(2, 3)))
     }
 }

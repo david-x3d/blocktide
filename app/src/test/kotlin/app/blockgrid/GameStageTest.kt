@@ -10,7 +10,6 @@ import app.blockgrid.core.Shapes
 import app.blockgrid.ui.game.GameLayout
 import app.blockgrid.ui.game.GameStage
 import app.blockgrid.ui.theme.GameLooks
-import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -40,13 +39,15 @@ class GameStageTest {
     private fun state(vararg pieces: String?, board: Board = Board.EMPTY) =
         GameState(board = board, tray = List(3) { i -> pieces.getOrNull(i)?.let { Piece(shape(it), i) } })
 
-    /** Finger position that hovers [text] exactly over a cell. */
-    private fun fingerFor(text: String, row: Int, col: Int): Pair<Float, Float> {
+    /** Finger position that hovers [text], picked up at the center of [slot], exactly over a cell. */
+    private fun fingerFor(text: String, row: Int, col: Int, slot: Int = 0): Pair<Float, Float> {
         val s = shape(text)
-        val wanted = layout.boardTop + (row + s.rows / 2f) * layout.cell
-        var y = 0f
-        while (layout.hoverCenterY(s, y) < wanted) y += 1f
-        return layout.boardLeft + (col + s.cols / 2f) * layout.cell to y
+        val x = layout.slotCenterX(slot)
+        val y = layout.trayCenterY
+        val wantedX = layout.boardLeft + (col + s.cols / 2f) * layout.cell
+        val wantedY = layout.boardTop + (row + s.rows / 2f) * layout.cell
+        return x + (wantedX - layout.liftCenterX(s, slot, x)) / GameLayout.DRAG_RATIO to
+            y + (wantedY - layout.liftCenterY(s, y)) / GameLayout.DRAG_RATIO
     }
 
     @Test fun `piece grows to board size and floats above the finger`() {
@@ -57,18 +58,18 @@ class GameStageTest {
         assertEquals("no jump on touch", y, stage.centerY(0), 1f)
         repeat(120) { stage.step(1 / 120f) }
         val bottom = stage.centerY(0) + layout.cell
-        assertTrue(bottom < y - 40 * layout.density)
+        assertTrue(bottom < y - 25 * layout.density)
         assertEquals(x, stage.centerX(0), 1f)
     }
 
-    @Test fun `once lifted the piece follows without lag`() {
+    @Test fun `the piece moves one and a half times as far as the finger and without lag`() {
         val stage = stage(state("##/##"))
         stage.pick(0, layout.slotCenterX(0), layout.trayCenterY)
         repeat(240) { stage.step(1 / 120f) }
         val before = stage.centerX(0) to stage.centerY(0)
-        stage.drag(layout.slotCenterX(0) + 300, layout.trayCenterY - 500)
+        stage.drag(layout.slotCenterX(0) + 200, layout.trayCenterY - 400)
         assertEquals(300f, stage.centerX(0) - before.first, 0.5f)
-        assertEquals(-500f, stage.centerY(0) - before.second, 0.5f)
+        assertEquals(-600f, stage.centerY(0) - before.second, 0.5f)
     }
 
     @Test fun `preview shows target and lines before the drop`() {
@@ -84,12 +85,46 @@ class GameStageTest {
         assertEquals(0L, stage.previewLines)
     }
 
+    @Test fun `a slightly missed drop still lands on the last preview`() {
+        val stage = stage(state("#", board = Board(Board.cellMask(4, 4))))
+        stage.pick(0, layout.slotCenterX(0), layout.trayCenterY)
+        val (x, y) = fingerFor("#", 4, 3)
+        stage.drag(x, y)
+        assertEquals(Cell(4, 3), stage.preview)
+        val (blockedX, blockedY) = fingerFor("#", 4, 4)
+        stage.drag(blockedX, blockedY)
+        assertEquals(Cell(4, 3), stage.preview)
+    }
+
+    @Test fun `a tap or going back to the start never places a piece`() {
+        for ((w, h) in listOf(1080f to 2400f, 540f to 960f, 2100f to 3360f, 2400f to 1080f)) {
+            val l = GameLayout.compute(w, h, 1.5f)
+            for (shape in Shapes.all) {
+                val stage = stage(GameState(tray = List(3) { Piece(shape, it) }))
+                stage.resize(l)
+                for (slot in 0..2) for (y in listOf(l.trayTop, l.trayCenterY, l.trayTop + l.trayHeight)) {
+                    val x = l.slotCenterX(slot)
+                    assertTrue(stage.pick(slot, x, y))
+                    assertNull("$shape", stage.preview)
+                    stage.drag(x + 3, y - 3)
+                    assertNull("$shape", stage.preview)
+                    stage.drag(l.boardLeft + l.boardSize / 2, l.boardTop + l.boardSize / 2)
+                    stage.drag(x, y)
+                    assertNull("$shape", stage.preview)
+                    stage.cancelDrag()
+                }
+            }
+        }
+    }
+
     @Test fun `released piece springs back home`() {
         val stage = stage(state("###"))
         stage.pick(0, layout.slotCenterX(0), layout.trayCenterY)
-        stage.drag(500f, 500f)
+        repeat(240) { stage.step(1 / 120f) }
+        stage.drag(500f, 900f)
+        val y = stage.centerY(0)
         assertTrue(stage.cancelDrag())
-        assertTrue("starts where it was let go", abs(stage.centerY(0) - 500f) < layout.cell * 6)
+        assertEquals("starts where it was let go", y, stage.centerY(0), 0.5f)
         stage.settle()
         assertEquals(layout.slotCenterX(0), stage.centerX(0), 0.01f)
         assertEquals(layout.trayCenterY, stage.centerY(0), 0.01f)
@@ -106,7 +141,7 @@ class GameStageTest {
         stage.sync(result.after)
         assertEquals(8, stage.flyers.count { it.active })
         assertTrue(stage.pick(1, layout.slotCenterX(1), layout.trayCenterY))
-        val (x2, y2) = fingerFor("###", 0, 0)
+        val (x2, y2) = fingerFor("###", 0, 0, slot = 1)
         stage.drag(x2, y2)
         assertEquals("the cleared row is free at once", Cell(0, 0), stage.preview)
     }

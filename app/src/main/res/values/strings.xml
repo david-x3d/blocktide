@@ -24,7 +24,7 @@
     <string name="section_feedback">Sound and touch</string>
     <string name="section_look">Appearance</string>
     <string name="fair_pieces">Smart pieces</string>
-    <string name="fair_pieces_text">On, every set of three can be placed in at least one order and pieces that complete lines come up more often; off, pure chance decides.</string>
+    <string name="fair_pieces_text">On, every set of three can be placed in at least one order and some sets deliberately help you clear lines; off, pure chance decides.</string>
     <string name="sound">Sound</string>
     <string name="haptics">Vibration</string>
     <string name="particles">Particles</string>

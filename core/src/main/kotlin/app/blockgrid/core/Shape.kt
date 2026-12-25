@@ -13,6 +13,13 @@ class Shape internal constructor(
 ) {
     val cellCount: Int = mask.countOneBits()
 
+    /** Number of cell sides on the outline. */
+    internal val perimeter: Int = (0 until rows).sumOf { r ->
+        (0 until cols).filter { c -> has(r, c) }.sumOf { c ->
+            listOf(has(r - 1, c), has(r + 1, c), has(r, c - 1), has(r, c + 1)).count { !it }
+        }
+    }
+
     fun maskAt(row: Int, col: Int): Long = mask shl (row * Board.SIZE + col)
 
     fun has(row: Int, col: Int): Boolean =
