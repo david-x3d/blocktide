@@ -1,9 +1,10 @@
 package app.blockgrid.core
 
+import kotlin.math.ln
 import kotlin.random.Random
 
 /** What a generator may look at besides the board. */
-data class DealContext(val score: Long = 0, val previous: List<Shape> = emptyList())
+data class DealContext(val score: Long = 0, val moves: Int = 0, val previous: List<Shape> = emptyList())
 
 /** Produces the next set of [GameState.TRAY_SIZE] pieces. */
 interface PieceGenerator {
@@ -26,22 +27,25 @@ object RandomGenerator : PieceGenerator {
  * can be placed in at least one order. It always succeeds, because a resolved board has at least one
  * empty cell in each row and the single block is always a candidate.
  *
- * Not every set is equally kind, see [Mood]. Sets rarely repeat what was just on offer, and later in
- * a game the tiny pieces that fit everywhere become scarce.
+ * Sets are planned rather than thrown together. They follow a rhythm of building up, clearing big
+ * and being challenged, see [Mood]. Each set is the best of several drafts for its purpose. Sets
+ * rarely repeat what was just on offer, and later in a game challenges become more frequent and the
+ * tiny pieces that fit everywhere scarce. The highscore plays no part in any of this.
  */
 object FairGenerator : PieceGenerator {
-    /** How much a set is on the player's side. */
     internal enum class Mood(val lineBonus: Double, val snugBonus: Double, val drafts: Int) {
-        /** Any solvable set. */
-        FREE(0.6, 0.0, 1),
-        /** Pieces that close gaps and complete lines come up more often. */
-        FITTING(3.0, 1.2, 1),
-        /** The best of several drafts: multi-line clears and nearly empty boards become possible. */
-        GIFT(6.0, 1.0, 10),
+        /** Snug pieces that leave several lines almost complete. */
+        BUILD(0.5, 1.6, 5),
+        /** Played well, this set clears several lines at once. */
+        PAYOFF(4.0, 0.8, 10),
+        /** Bulky pieces with few places to go. */
+        CHALLENGE(0.0, 0.0, 2),
+        /** A way out of a crowded board. */
+        RESCUE(6.0, 1.0, 8),
     }
 
     override fun next(board: Board, random: Random, context: DealContext): List<Piece> {
-        val mood = mood(board, random)
+        val mood = mood(board, random, context.moves)
         var best = draft(board, random, context, mood)
         repeat(mood.drafts - 1) {
             val other = draft(board, random, context, mood)
@@ -50,24 +54,26 @@ object FairGenerator : PieceGenerator {
         return best.shapes.shuffled(random).colored(random)
     }
 
-    /** Help is always possible and gets more likely the tighter the board is. */
-    internal fun mood(board: Board, random: Random): Mood {
-        val crowded = ((board.filledCount - 20) / 24.0).coerceIn(0.0, 1.0)
-        val gift = 0.14 + 0.2 * crowded
-        val ticket = random.nextDouble()
-        return when {
-            ticket < gift -> Mood.GIFT
-            ticket < gift + 0.36 -> Mood.FITTING
-            else -> Mood.FREE
+    internal fun mood(board: Board, random: Random, moves: Int): Mood {
+        // Grows from 0 to 1 over the first 150 moves.
+        val progress = (moves / 150.0).coerceAtMost(1.0)
+        if (board.filledCount >= CROWDED && random.nextDouble() < 0.6 - 0.2 * progress) return Mood.RESCUE
+        // Now and then the rhythm skips a beat, so it is felt but cannot be counted.
+        val beat = moves / GameState.TRAY_SIZE + if (random.nextInt(5) == 0) 1 else 0
+        return when (beat % 4) {
+            1 -> Mood.PAYOFF
+            3 -> Mood.CHALLENGE
+            else -> if (random.nextDouble() < 0.3 * progress) Mood.CHALLENGE else Mood.BUILD
         }
     }
 
-    private class Draft(val shapes: List<Shape>, val value: Int)
+    private class Draft(val shapes: List<Shape>, val value: Double)
 
     private fun draft(board: Board, random: Random, context: DealContext, mood: Mood): Draft {
         val chosen = ArrayList<Shape>(GameState.TRAY_SIZE)
         var current = board
-        var value = 0
+        var payoff = 0
+        var choices = 0.0
         repeat(GameState.TRAY_SIZE) {
             // At most one shape of the last set may come back right away.
             val repeated = chosen.any { it in context.previous }
@@ -75,15 +81,27 @@ object FairGenerator : PieceGenerator {
             val fresh = if (repeated) options.filter { it.shape !in context.previous } else options
             val option = pick(fresh.ifEmpty { options }, random)
             chosen += option.shape
+            choices += ln(option.positions.size.toDouble())
             val next = play(current, option, random)
             val lines = (current.filledCount + option.shape.cellCount - next.filledCount + 7) / 8
-            value += lines * lines * 6
+            payoff += lines * lines
             current = next
         }
-        value -= current.filledCount + openEdges(current.bits) / 2
-        if (current == Board.EMPTY) value += 60
+        val mess = openEdges(current.bits)
+        val cells = chosen.sumOf { it.cellCount }
+        val value = when (mood) {
+            Mood.BUILD -> 4.0 * almostFull(current) - mess / 2.0
+            Mood.PAYOFF -> 6.0 * payoff - mess / 3.0 + if (current == Board.EMPTY) 20 else 0
+            Mood.CHALLENGE -> cells - 2.0 * choices
+            Mood.RESCUE -> 6.0 * payoff - current.filledCount - mess / 2.0
+        }
         return Draft(chosen, value)
     }
+
+    /** Rows and columns with one or two gaps left. */
+    private fun almostFull(board: Board): Int = (0 until Board.SIZE).count {
+        (board.bits and Board.rowMask(it)).countOneBits() >= 6
+    } + (0 until Board.SIZE).count { (board.bits and Board.colMask(it)).countOneBits() >= 6 }
 
     private class Option(val shape: Shape, val positions: IntArray, val lineSpots: IntArray, val weight: Double)
 
@@ -181,6 +199,7 @@ object FairGenerator : PieceGenerator {
     /** From this score on, pieces of one or two cells are rare. */
     const val TINY_LIMIT_SCORE = 2_000L
     private const val TINY_FACTOR = 0.25
+    private const val CROWDED = 33
     private const val REPEAT_FACTOR = 0.35
     private const val PLACEMENT_SAMPLES = 8
     private const val NOT_LAST_COL = 0x7F7F7F7F7F7F7F7FL

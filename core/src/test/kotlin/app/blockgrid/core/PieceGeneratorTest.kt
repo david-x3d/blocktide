@@ -75,15 +75,22 @@ class PieceGeneratorTest {
         assertTrue(micros < 5_000)
     }
 
-    @Test fun `help comes on empty boards too but more often when it gets tight`() {
+    @Test fun `sets follow a rhythm that gets tougher and help comes only on crowded boards`() {
         val random = Random(6)
-        fun gifts(board: Board) = (0 until 5_000).count { FairGenerator.mood(board, random) == FairGenerator.Mood.GIFT } / 5_000.0
-        val empty = gifts(Board.EMPTY)
-        val tight = gifts(Board((1L shl 45) - 1))
-        assertTrue("$empty $tight", empty in 0.11..0.17 && tight in 0.30..0.38)
+        val open = Board((1L shl 20) - 1)
+        val crowded = Board((1L shl 45) - 1)
+        fun share(mood: FairGenerator.Mood, board: Board, moves: Int) =
+            (0 until 4_000).count { FairGenerator.mood(board, random, moves) == mood } / 4_000.0
+        assertTrue(share(FairGenerator.Mood.BUILD, open, 0) > 0.7)
+        assertTrue(share(FairGenerator.Mood.PAYOFF, open, 3) > 0.7)
+        assertTrue(share(FairGenerator.Mood.CHALLENGE, open, 9) > 0.7)
+        assertTrue(share(FairGenerator.Mood.CHALLENGE, open, 300) > share(FairGenerator.Mood.CHALLENGE, open, 0) + 0.1)
+        assertEquals(0.0, share(FairGenerator.Mood.RESCUE, open, 0), 0.0)
+        assertTrue(share(FairGenerator.Mood.RESCUE, crowded, 0) in 0.55..0.65)
+        assertTrue(share(FairGenerator.Mood.RESCUE, crowded, 300) in 0.35..0.45)
     }
 
-    @Test fun `smart sets clear clearly more lines than chance`() {
+    @Test fun `payoff sets offer clearly more lines than chance`() {
         val board = boardOf(
             "######..", "######..", "........", "...##...",
             "...##...", "........", "#######.", "........",
@@ -94,7 +101,7 @@ class PieceGeneratorTest {
             (0..63).filter { naive.fits(shape, it / 8, it % 8) }.maxOfOrNull { naive.place(shape, it / 8, it % 8).second } ?: 0
         }
         fun lines(generator: PieceGenerator) =
-            (0 until 4_000).sumOf { generator.next(board, random).sumOf { p -> lines.getValue(p.shape) } } / 4_000.0
+            (0 until 4_000).sumOf { generator.next(board, random, DealContext(moves = 3)).sumOf { p -> lines.getValue(p.shape) } } / 4_000.0
         val smart = lines(FairGenerator)
         val chance = lines(RandomGenerator)
         println("lines on offer per set: smart $smart, random $chance")

@@ -16,7 +16,7 @@ Komplett offline: keine Werbung, kein Tracking, keine Internet-Berechtigung.
 - 1 Punkt pro gelegtem Feld, dazu 100 × Linien² × Combo.
 - Die Combo steigt mit jeder Auflösung und endet mit dem dritten Zug ohne Auflösung.
 - Ein Teil springt beim Antippen über den Finger und folgt ihm dann genau. Es zählen die Felder direkt unter dem Teil; ist dort besetzt, gilt die letzte gültige Position noch rund eine Zelle weiter.
-- Schlaue Teile (abschaltbar): Jedes Set ist garantiert legbar. Manche Sets sind frei gemischt, manche füllen Lücken, manche sind gezielte Hilfe, und die kommt öfter, je voller das Feld ist. Ab 2.000 Punkten werden Mini-Teile selten.
+- Schlaue Teile (abschaltbar): Jedes Set ist garantiert legbar und folgt einem Rhythmus: aufbauen, großer Abräumer, aufbauen, Herausforderung. Bei vollem Feld kommt öfter Hilfe, im Laufe des Spiels kommen mehr Herausforderungen und ab 2.000 Punkten kaum noch Mini-Teile. Der Highscore spielt dabei keine Rolle.
 - Alle 5.000 bis 8.000 Punkte wechselt das Farbschema.
 
 ## Bauen und testen

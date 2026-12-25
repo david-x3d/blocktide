@@ -8,7 +8,11 @@ import org.junit.Test
 
 /** Plays whole games and checks every set, move and score along the way. */
 class SimulationTest {
-    private class Outcome(val score: Long, val moves: Int, val sets: Int, val unsolvable: Int, val finished: Boolean)
+    private class Outcome(
+        val score: Long, val moves: Int, val sets: Int, val unsolvable: Int, val finished: Boolean,
+        /** Sets in which at least one line was cleared, and sets with two or more lines in one move. */
+        val clearing: Int, val multi: Int,
+    )
 
     private fun playGame(seed: Int, fair: Boolean, bot: (GameState, Random) -> MoveResult?): Outcome {
         val random = Random(seed)
@@ -17,9 +21,18 @@ class SimulationTest {
         var previous = emptyList<Shape>()
         var sets = 0
         var unsolvable = 0
+        var bestInSet = 0
+        var clearing = 0
+        var multi = 0
+        fun closeSet() {
+            if (bestInSet >= 1) clearing++
+            if (bestInSet >= 2) multi++
+            bestInSet = 0
+        }
         while (state.moves < MAX_MOVES) {
             if (state.needsTray) {
-                val pieces = generator.next(state.board, random, DealContext(state.score, previous))
+                closeSet()
+                val pieces = generator.next(state.board, random, DealContext(state.score, state.moves, previous))
                 previous = pieces.map { it.shape }
                 state = state.withTray(pieces)
                 sets++
@@ -33,9 +46,11 @@ class SimulationTest {
             val points = move.piece.shape.cellCount + 100L * lines * lines * move.after.combo
             assertEquals(state.score + points, move.after.score)
             assertEquals(0L, move.after.board.fullLinesMask())
+            bestInSet = maxOf(bestInSet, lines)
             state = move.after
         }
-        return Outcome(state.score, state.moves, sets, unsolvable, state.isGameOver)
+        closeSet()
+        return Outcome(state.score, state.moves, sets, unsolvable, state.isGameOver, clearing, multi)
     }
 
     private fun play(games: Int, fair: Boolean, bot: (GameState, Random) -> MoveResult?): List<Outcome> =
@@ -48,7 +63,9 @@ class SimulationTest {
             "$name: ${outcomes.size} games, ${outcomes.sumOf { it.sets }} sets, " +
                 "${outcomes.sumOf { it.unsolvable }} unsolvable, ${outcomes.count { it.finished }} ended by game over, " +
                 "moves p10/p50/p90 ${moves[moves.size / 10]}/${moves[moves.size / 2]}/${moves[moves.size * 9 / 10]}, " +
-                "median score ${scores[scores.size / 2]}",
+                "median score ${scores[scores.size / 2]}, sets with a clear " +
+                "${100 * outcomes.sumOf { it.clearing } / outcomes.sumOf { it.sets }} %, with a multi-line clear " +
+                "${100 * outcomes.sumOf { it.multi } / outcomes.sumOf { it.sets }} %",
         )
     }
 

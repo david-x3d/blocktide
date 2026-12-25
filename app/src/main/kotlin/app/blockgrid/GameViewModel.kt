@@ -82,7 +82,7 @@ class GameViewModel(
         val current = game?.takeIf { it.needsTray } ?: return
         val generator = PieceGenerator.of(settings.fairPieces)
         viewModelScope.launch {
-            val context = DealContext(current.score, lastSet)
+            val context = DealContext(current.score, current.moves, lastSet)
             val pieces = withContext(compute) { generator.next(current.board, random, context) }
             if (game === current) {
                 lastSet = pieces.map { it.shape }
