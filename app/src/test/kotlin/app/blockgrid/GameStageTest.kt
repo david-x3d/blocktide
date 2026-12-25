@@ -62,14 +62,14 @@ class GameStageTest {
         assertEquals(x, stage.centerX(0), 1f)
     }
 
-    @Test fun `the piece moves one and a half times as far as the finger and without lag`() {
+    @Test fun `the piece moves exactly as far as the finger and without lag`() {
         val stage = stage(state("##/##"))
         stage.pick(0, layout.slotCenterX(0), layout.trayCenterY)
         repeat(240) { stage.step(1 / 120f) }
         val before = stage.centerX(0) to stage.centerY(0)
         stage.drag(layout.slotCenterX(0) + 200, layout.trayCenterY - 400)
-        assertEquals(300f, stage.centerX(0) - before.first, 0.5f)
-        assertEquals(-600f, stage.centerY(0) - before.second, 0.5f)
+        assertEquals(200f, stage.centerX(0) - before.first, 0.5f)
+        assertEquals(-400f, stage.centerY(0) - before.second, 0.5f)
     }
 
     @Test fun `preview shows target and lines before the drop`() {

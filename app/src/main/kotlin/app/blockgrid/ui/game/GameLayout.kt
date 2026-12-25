@@ -42,7 +42,7 @@ data class GameLayout(
      * edge of the board, or higher if the finger at [touchY] would hide it.
      */
     fun liftCenterY(shape: Shape, touchY: Float): Float =
-        minOf(boardBottom, touchY - 28 * density - shape.rows * cell / 2)
+        minOf(boardBottom, touchY - LIFT_GAP * density - shape.rows * cell / 2)
 
     /** Usually the slot center; a touch beside the piece brings it closer to the finger. */
     fun liftCenterX(shape: Shape, slot: Int, touchX: Float): Float {
@@ -53,8 +53,11 @@ data class GameLayout(
     }
 
     companion object {
-        /** A held piece moves this much farther than the finger, so the whole board is in easy reach. */
-        const val DRAG_RATIO = 1.5f
+        /** How far a held piece moves per finger movement; 1 follows the finger exactly. */
+        const val DRAG_RATIO = 1f
+
+        /** Space in dp between the finger and a piece above it. */
+        private const val LIFT_GAP = 28
 
         fun compute(
             width: Float,
@@ -75,14 +78,16 @@ data class GameLayout(
 
             if (w > h * 1.15f) {
                 // Landscape: board on the left, score and pieces next to it.
-                val board = minOf(h - dp(12), w * 0.56f, dp(680))
+                // Below the board stays room for the finger while the piece above it is in the last row.
+                val room = minOf(bottom, height - dp(LIFT_GAP + 20)) - top
+                val board = minOf(room - dp(12), w * 0.56f, dp(680))
                 val cell = board / 8
                 val gap = dp(24)
                 val group = minOf(w, board + gap + maxOf(board * 0.95f, dp(320)))
                 val boardLeft = left + (w - group) / 2
                 val sideLeft = boardLeft + board + gap
                 val sideWidth = group - board - gap
-                val boardTop = top + (h - board) / 2
+                val boardTop = top + (room - board) / 2
                 val header = minOf(dp(190), board * 0.48f)
                 val scale = minOf(0.55f, sideWidth / 3 / (cell * 5.4f))
                 return GameLayout(
