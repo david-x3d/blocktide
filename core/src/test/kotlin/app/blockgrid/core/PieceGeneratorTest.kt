@@ -37,7 +37,7 @@ class PieceGeneratorTest {
     @Test fun `random mode draws every shape equally often`() {
         val random = Random(3)
         val counts = IntArray(Shapes.all.size)
-        repeat(37_000) { RandomGenerator.next(Board.EMPTY, random).forEach { counts[it.shape.id]++ } }
+        repeat(1_000 * Shapes.all.size) { RandomGenerator.next(Board.EMPTY, random).forEach { counts[it.shape.id]++ } }
         counts.forEach { assertTrue("$it", it in 2_700..3_300) }
     }
 

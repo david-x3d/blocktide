@@ -137,4 +137,15 @@ class GameRulesTest {
 
     private fun stateLike(state: GameState, board: Board, pattern: String) =
         state.copy(board = board, tray = listOf(Piece(shapeOf(pattern), 0), null, null))
+
+    @Test fun `a diagonal piece leaves its corners free and can clear three rows at once`() {
+        val board = boardOf(
+            ".#######", "#.######", "##.#####", "........",
+            "........", "........", "........", "........",
+        )
+        val result = GameRules.place(stateOf(board, "#../.#./..#"), 0, 0, 0)!!
+        assertEquals(3, result.lines)
+        assertEquals(3 + 900L, result.points)
+        assertEquals(Board.EMPTY, result.after.board)
+    }
 }

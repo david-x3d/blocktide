@@ -18,6 +18,13 @@ class GameCodecTest {
         }
     }
 
+    @Test fun `ids in existing saves keep their meaning`() {
+        assertEquals("#", Shapes.all[0].toString())
+        assertEquals("..#/..#/###", Shapes.all[36].toString())
+        assertEquals("#./.#", Shapes.all[37].toString())
+        assertEquals("..#/.#./#..", Shapes.all[40].toString())
+    }
+
     @Test fun `damaged saves are rejected`() {
         val good = GameCodec.encode(stateOf(Board.EMPTY, "#", "##", "###"))
         assertNotNull(GameCodec.decode(good))

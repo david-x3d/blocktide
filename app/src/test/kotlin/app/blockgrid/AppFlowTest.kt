@@ -265,7 +265,7 @@ class AppFlowTest {
 
     @Test @Config(qualifiers = "de-w915dp-h412dp-420dpi")
     fun `landscape is playable down to the last row`() {
-        launch(highscore = 21_680, game = demo("#", "###", "#", combo = 2, palette = 2))
+        launch(highscore = 21_680, game = demo("#", "#../.#./..#", ".#/#.", combo = 2, palette = 2))
         screenshot("home_landscape")
         rule.onNodeWithTag("play").performScrollTo().performClick()
         frames(900)

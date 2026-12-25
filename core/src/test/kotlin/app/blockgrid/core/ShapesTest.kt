@@ -17,6 +17,7 @@ class ShapesTest {
                 ShapeFamily.L to 4, ShapeFamily.J to 4, ShapeFamily.T to 4,
                 ShapeFamily.S to 2, ShapeFamily.Z to 2,
                 ShapeFamily.SMALL_CORNER to 4, ShapeFamily.LARGE_CORNER to 4,
+                ShapeFamily.DIAGONAL to 4,
             ),
             counts,
         )

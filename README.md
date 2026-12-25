@@ -11,6 +11,7 @@ Komplett offline: keine Werbung, kein Tracking, keine Internet-Berechtigung.
 ## Regeln
 
 - Drei Teile zur Auswahl, neue erst, wenn alle gelegt sind. Drehen geht nicht.
+- Formen: Linien, Quadrate, Rechtecke, L, J, T, S, Z, Ecken und Diagonalen mit zwei oder drei Feldern.
 - Volle Reihen und Spalten verschwinden gleichzeitig.
 - 1 Punkt pro gelegtem Feld, dazu 100 × Linien² × Combo.
 - Die Combo steigt mit jeder Auflösung und endet mit dem dritten Zug ohne Auflösung.

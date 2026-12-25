@@ -1,6 +1,6 @@
 package app.blockgrid.core
 
-enum class ShapeFamily { LINE, SQUARE, RECTANGLE, L, J, T, S, Z, SMALL_CORNER, LARGE_CORNER }
+enum class ShapeFamily { LINE, SQUARE, RECTANGLE, L, J, T, S, Z, SMALL_CORNER, LARGE_CORNER, DIAGONAL }
 
 /** A fixed orientation of a piece. [mask] is anchored in the top-left board corner. */
 class Shape internal constructor(
@@ -89,5 +89,10 @@ object Shapes {
         add(ShapeFamily.LARGE_CORNER, "###", "..#", "..#")
         add(ShapeFamily.LARGE_CORNER, "#..", "#..", "###")
         add(ShapeFamily.LARGE_CORNER, "..#", "..#", "###")
+
+        add(ShapeFamily.DIAGONAL, "#.", ".#")
+        add(ShapeFamily.DIAGONAL, ".#", "#.")
+        add(ShapeFamily.DIAGONAL, "#..", ".#.", "..#")
+        add(ShapeFamily.DIAGONAL, "..#", ".#.", "#..")
     }
 }

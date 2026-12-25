@@ -174,6 +174,7 @@ object FairGenerator : PieceGenerator {
             ShapeFamily.L, ShapeFamily.J, ShapeFamily.T -> 0.6
             ShapeFamily.S, ShapeFamily.Z -> 0.7
             ShapeFamily.SMALL_CORNER, ShapeFamily.LARGE_CORNER -> 0.6
+            ShapeFamily.DIAGONAL -> 0.6
         }
     }
 
