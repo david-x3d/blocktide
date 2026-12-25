@@ -1,4 +1,4 @@
-# Fugenlos
+# Blocktide
 
 8×8-Block-Puzzle für Android in Kotlin, Jetpack Compose und Material 3 Expressive.
 Komplett offline: keine Werbung, kein Tracking, keine Internet-Berechtigung.

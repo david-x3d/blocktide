@@ -13,6 +13,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "fugenlos"
+rootProject.name = "blocktide"
 include(":core")
 include(":app")

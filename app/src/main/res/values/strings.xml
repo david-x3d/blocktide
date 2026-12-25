@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name" translatable="false">Fugenlos</string>
+    <string name="app_name" translatable="false">Blocktide</string>
     <string name="play">Play</string>
     <string name="new_game">New game</string>
     <string name="resume">Continue</string>
