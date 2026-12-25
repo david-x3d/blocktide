@@ -1,51 +1,68 @@
 # Blocktide
 
-8×8-Block-Puzzle für Android in Kotlin, Jetpack Compose und Material 3 Expressive.
-Komplett offline: keine Werbung, kein Tracking, keine Internet-Berechtigung.
+An 8×8 block puzzle for Android, built with Kotlin, Jetpack Compose and Material 3 Expressive.
+Completely offline: no ads, no tracking, no internet permission.
 
-## Module
+<p>
+  <img src="docs/home.png" width="23%" alt="Home screen with highscore and continue button">
+  <img src="docs/preview.png" width="23%" alt="A row lights up before the piece is dropped">
+  <img src="docs/combo.png" width="23%" alt="Blocks fly away during a combo">
+  <img src="docs/palettes.png" width="23%" alt="The color palette changes in a wave">
+</p>
 
-- `core`: Spiellogik als reines Kotlin ohne Android. Das Feld ist ein 64-Bit-Long, die Farben liegen in drei parallelen Bit-Ebenen.
-- `app`: Oberfläche, Animationen, Sound, Haptik und Speicherung.
+## Features
 
-## Regeln
+- Drag and drop with a live preview; lines that are about to clear light up first
+- 24 color palettes that change as you score, plus Dynamic Color, light, dark and AMOLED black
+- Blocks that fly off one by one with particles, and support for the system's reduced motion setting
+- Synthesized sounds and matching haptics
+- The running game, highscore and settings are saved on the device
+- English and German; the app follows the device language and falls back to English
 
-- Drei Teile zur Auswahl, neue erst, wenn alle gelegt sind. Drehen geht nicht.
-- Formen: Linien, Quadrate, Rechtecke, L, J, T, S, Z, Ecken und Diagonalen mit zwei oder drei Feldern.
-- Volle Reihen und Spalten verschwinden gleichzeitig.
-- 1 Punkt pro gelegtem Feld, dazu 100 × Linien² × Combo.
-- Die Combo steigt mit jeder Auflösung und endet mit dem dritten Zug ohne Auflösung.
-- Ein Teil springt beim Antippen über den Finger und folgt ihm dann genau. Es zählen die Felder direkt unter dem Teil; ist dort besetzt, gilt die letzte gültige Position noch rund eine Zelle weiter.
-- Schlaue Teile (abschaltbar): Jedes Set ist garantiert legbar und folgt einem Rhythmus: aufbauen, großer Abräumer, aufbauen, Herausforderung. Bei vollem Feld kommt öfter Hilfe, im Laufe des Spiels kommen mehr Herausforderungen und ab 2.000 Punkten kaum noch Mini-Teile. Der Highscore spielt dabei keine Rolle.
-- Alle 5.000 bis 8.000 Punkte wechselt das Farbschema.
+Requires Android 8.0 (API 26) or newer.
 
-## Bauen und testen
+## Rules
 
-Voraussetzungen: JDK 17 oder neuer und das Android SDK mit Plattform 37.2.
+- You get three pieces at a time, and new ones once all three are placed. Pieces cannot be rotated.
+- Shapes: lines, squares, rectangles, L, J, T, S, Z, corners, and diagonals of two or three cells.
+- Full rows and columns clear at the same time.
+- Each placed cell is worth 1 point. Clearing lines adds 100 × lines² × combo.
+- The combo goes up with every clear and ends on the third move in a row without one.
+- The game is over when none of the remaining pieces fits.
+- The color palette changes every 5,000 to 8,000 points.
+
+### Smart pieces
+
+With this setting on, every set of three can be placed in at least one order. Sets follow a rhythm:
+build up, big clear, build up, challenge. Help comes more often on a crowded board, and challenges
+become more frequent as the game goes on. The highscore has no influence on the pieces you get.
+With the setting off, pieces are purely random.
+
+## Project structure
+
+- `core`: the game logic in pure Kotlin, without Android. The board is a single 64-bit `Long`.
+- `app`: UI, animations, sound, haptics and storage.
+- `tools/synth_sounds.py`: generates all sounds (needs numpy, scipy and ffmpeg).
+
+## Build and test
+
+You need JDK 17 or newer and the Android SDK with platform 37.2.
 
 ```
-./gradlew :core:test                 # Spiellogik und Simulation von 1.000 Spielen
-./gradlew :app:testDebugUnitTest     # Animationen, Farben, Layouts und Gesten
+./gradlew :core:test                 # game logic, including 1,000 simulated games with smart pieces
+./gradlew :app:testDebugUnitTest     # animations, colors, layouts, gestures and languages
 ./gradlew :app:lintDebug
-./gradlew :app:assembleDebug         # Debug-APK
-./gradlew :app:assemblePreview       # optimiert wie Release, mit Debug-Schlüssel: für Tests der Bildrate
+./gradlew :app:assembleDebug         # debug APK
+./gradlew :app:assemblePreview       # optimized like a release, signed with the debug key
 ```
 
-`-Pscreenshots=<Ordner>` speichert bei den App-Tests Bilder aller Bildschirme und Farbschemata.
+Add `-Pscreenshots=<dir>` to the app tests to save images of all screens and palettes.
 
-Für einen signierten Release-Build `keystore.properties` mit `storeFile`, `storePassword`, `keyAlias` und
-`keyPassword` anlegen und `./gradlew :app:bundleRelease` ausführen. Die Datei ist von Git ausgeschlossen.
+For a signed release, create `keystore.properties` with `storeFile`, `storePassword`, `keyAlias` and
+`keyPassword`, then run `./gradlew :app:bundleRelease`. Git ignores that file.
 
-## Umbenennen
+## Third-party assets
 
-Der App-Name steht nur in `app/src/main/res/values/strings.xml` (`app_name`), die ID in `app/build.gradle.kts`
-(`applicationId`). Nach der ersten Veröffentlichung darf sich die ID nicht mehr ändern.
-
-## Sounds
-
-`python3 tools/synth_sounds.py` erzeugt alle Sounds neu (braucht numpy, scipy und ffmpeg).
-
-## Fremde Bestandteile
-
-- Schrift: Google Sans Flex, SIL Open Font License (Text in `app/src/main/assets/licenses`), auf lateinische Zeichen reduziert.
-- Symbole: Material Symbols, Apache License 2.0.
+- Font: Google Sans Flex, SIL Open Font License, reduced to Latin characters. The license text is in
+  [`app/src/main/assets/licenses`](app/src/main/assets/licenses).
+- Icons: Material Symbols, Apache License 2.0.
