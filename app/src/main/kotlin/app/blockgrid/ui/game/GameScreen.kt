@@ -187,6 +187,7 @@ fun GameScreen(
             val shout = when {
                 // The record banner takes this spot.
                 result.isNewRecord -> null
+                result.emptyBoardPoints > 0 -> resources.getString(R.string.board_cleared)
                 combo >= 2 -> resources.getString(R.string.combo, combo)
                 lines >= 2 -> resources.getString(R.string.lines_cleared, lines)
                 else -> null

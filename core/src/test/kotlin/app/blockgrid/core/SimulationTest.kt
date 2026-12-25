@@ -43,7 +43,9 @@ class SimulationTest {
             val (reference, lines) = NaiveBoard(state.board).place(move.piece.shape, move.row, move.col)
             assertEquals(reference.toBits(), move.after.board.bits)
             assertEquals(lines, move.lines)
-            val points = move.piece.shape.cellCount + 100L * lines * lines * move.after.combo
+            val perLines = listOf(0, 10, 20, 60, 120, 200, 300)[lines]
+            val bonus = if (reference.toBits() == 0L && sets >= 6) 300 else 0
+            val points = move.piece.shape.cellCount + perLines * move.after.combo + bonus
             assertEquals(state.score + points, move.after.score)
             assertEquals(0L, move.after.board.fullLinesMask())
             bestInSet = maxOf(bestInSet, lines)

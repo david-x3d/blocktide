@@ -10,6 +10,7 @@
     <string name="home">Startseite</string>
     <string name="again">Nochmal</string>
     <string name="combo">Combo %1$d</string>
+    <string name="board_cleared">Alles leer!</string>
     <string name="lines_cleared">%1$d Linien!</string>
     <string name="new_record">Neuer Highscore!</string>
     <string name="game_over">Kein Platz mehr</string>
