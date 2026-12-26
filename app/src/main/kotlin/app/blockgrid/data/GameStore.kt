@@ -25,6 +25,11 @@ data class Saved(
     val game: GameState?,
     /** [game] one move earlier, as long as that move can be taken back. */
     val before: GameState? = null,
+    /** The zen game waits next to the normal one, neither replaces the other. */
+    val zen: GameState? = null,
+    val zenBefore: GameState? = null,
+    /** Whether the zen game is the one on screen. */
+    val zenOpen: Boolean = false,
 )
 
 /**
@@ -52,9 +57,12 @@ class GameStore(private val dataStore: DataStore<Preferences>, scope: CoroutineS
             amoled = p[AMOLED] ?: defaults.amoled,
             blockStyle = BlockStyle.entries.find { it.name == p[BLOCK_STYLE] } ?: defaults.blockStyle,
         )
-        val game = p[GAME]?.let(GameCodec::decode)
-        val before = p[BEFORE]?.let(GameCodec::decode)?.takeIf { game != null && GameRules.undo(it, game) != null }
-        return Saved(settings, (p[HIGHSCORE] ?: 0L).coerceAtLeast(0L), game, before)
+        val game = p.game(GAME, zen = false)
+        val zen = p.game(ZEN, zen = true)
+        return Saved(
+            settings, (p[HIGHSCORE] ?: 0L).coerceAtLeast(0L),
+            game, p.before(BEFORE, game), zen, p.before(ZEN_BEFORE, zen), p[ZEN_OPEN] ?: false,
+        )
     }
 
     fun save(saved: Saved) {
@@ -75,11 +83,20 @@ class GameStore(private val dataStore: DataStore<Preferences>, scope: CoroutineS
                 p[HIGHSCORE] = saved.highscore
                 p.putGame(GAME, saved.game)
                 p.putGame(BEFORE, saved.before)
+                p.putGame(ZEN, saved.zen)
+                p.putGame(ZEN_BEFORE, saved.zenBefore)
+                p[ZEN_OPEN] = saved.zenOpen
             }
         } catch (_: IOException) {
             // For example a full disk: the game goes on, and the next move tries again.
         }
     }
+
+    private fun Preferences.game(key: Preferences.Key<String>, zen: Boolean): GameState? =
+        get(key)?.let(GameCodec::decode)?.takeIf { it.zen == zen }
+
+    private fun Preferences.before(key: Preferences.Key<String>, game: GameState?): GameState? =
+        game?.let { game(key, it.zen) }?.takeIf { GameRules.undo(it, game) != null }
 
     private fun MutablePreferences.putGame(key: Preferences.Key<String>, game: GameState?) {
         if (game == null) remove(key) else set(key, GameCodec.encode(game))
@@ -96,5 +113,8 @@ class GameStore(private val dataStore: DataStore<Preferences>, scope: CoroutineS
         val HIGHSCORE = longPreferencesKey("highscore")
         val GAME = stringPreferencesKey("game")
         val BEFORE = stringPreferencesKey("game_before")
+        val ZEN = stringPreferencesKey("zen_game")
+        val ZEN_BEFORE = stringPreferencesKey("zen_game_before")
+        val ZEN_OPEN = booleanPreferencesKey("zen_open")
     }
 }

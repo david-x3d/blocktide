@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -29,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
@@ -42,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.geometry.Offset
@@ -51,6 +55,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.RoundedPolygon
 import app.blockgrid.R
 import app.blockgrid.core.GameState
 import app.blockgrid.ui.HighscoreBadge
@@ -63,12 +68,15 @@ import app.blockgrid.ui.theme.LocalReducedMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeScreen(
     highscore: Long,
     resumable: GameState?,
+    zen: GameState?,
     onPlay: () -> Unit,
     onResume: () -> Unit,
+    onZen: () -> Unit,
     onSettings: () -> Unit,
 ) {
     var confirm by rememberSaveable { mutableStateOf(false) }
@@ -76,7 +84,13 @@ fun HomeScreen(
         val wide = maxWidth > maxHeight
         val hero = if (wide) minOf(maxHeight * 0.7f, maxWidth * 0.4f) else minOf(maxWidth * 0.72f, maxHeight * 0.36f, 380.dp)
         val actions: @Composable () -> Unit = {
-            Actions(highscore, resumable, onResume) { if (resumable != null) confirm = true else onPlay() }
+            Actions(highscore, resumable, onResume, onPlay = { if (resumable != null) confirm = true else onPlay() }) {
+                Tile(
+                    R.drawable.ic_zen, MaterialShapes.Flower, stringResource(R.string.zen),
+                    zen?.let { formatScore(it.score) } ?: stringResource(R.string.zen_endless),
+                    MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary, Modifier.weight(1f).testTag("zen"), onZen,
+                )
+            }
         }
         if (wide) {
             Row(
@@ -122,7 +136,13 @@ fun HomeScreen(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Actions(highscore: Long, resumable: GameState?, onResume: () -> Unit, onPlay: () -> Unit) {
+private fun Actions(
+    highscore: Long,
+    resumable: GameState?,
+    onResume: () -> Unit,
+    onPlay: () -> Unit,
+    tiles: @Composable RowScope.() -> Unit,
+) {
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -155,6 +175,28 @@ private fun Actions(highscore: Long, resumable: GameState?, onResume: () -> Unit
             }
         } else {
             BigButton(stringResource(R.string.play), R.drawable.ic_play_arrow, onPlay)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), content = tiles)
+    }
+}
+
+/** A small way into another part of the app: an icon on a bold shape, a name and one live detail. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun Tile(
+    icon: Int, shape: RoundedPolygon, title: String, detail: String, color: Color, onColor: Color, modifier: Modifier, onClick: () -> Unit,
+) {
+    Surface(onClick, modifier, shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.padding(horizontal = 4.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(48.dp).background(color, shape.toShape()), contentAlignment = Alignment.Center) {
+                Icon(painterResource(icon), null, Modifier.size(28.dp), tint = onColor)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(title, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
+            Text(
+                detail, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

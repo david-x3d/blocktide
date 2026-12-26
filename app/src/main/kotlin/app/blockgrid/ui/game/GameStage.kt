@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.text.TextLayoutResult
 import app.blockgrid.core.Board
+import app.blockgrid.core.Breather
 import app.blockgrid.core.Cell
 import app.blockgrid.core.CellColors
 import app.blockgrid.core.GameState
@@ -392,16 +393,46 @@ class GameStage {
 
     private fun launch(result: MoveResult, l: GameLayout, dx: Float, dy: Float, fromX: Float, fromY: Float) {
         val power = intensity(result.lines, result.after.combo)
+        fly(l, result.clearedMask, result.colorsBeforeClear, result.placedMask, dx, dy, fromX, fromY, power)
+        if (!reducedMotion && (result.lines >= 2 || result.after.combo >= 3)) {
+            shakePower = maxOf(shakePower, l.density * (2.5f + 7f * power))
+            shakeTime = 0f
+        }
+    }
+
+    /**
+     * Lets the blocks of a [breather] drift off. Call right before [sync] with the state after it;
+     * does nothing and returns false if the stage was not showing the state before it.
+     */
+    fun sweep(breather: Breather): Boolean {
+        val l = layout ?: return false
+        if (board != breather.before.board || breather.cleared == 0L) return false
+        var row = 0f
+        var col = 0f
+        breather.cleared.forEachCell { row += it / 8 + 0.5f; col += it % 8 + 0.5f }
+        val count = breather.cleared.countOneBits()
+        fly(
+            l, breather.cleared, breather.before.colors, placed = 0L, dx = 0f, dy = 0f,
+            fromX = l.boardLeft + col / count * l.cell, fromY = l.boardTop + row / count * l.cell, power = 0f, wait = SWEEP_WAIT,
+        )
+        return true
+    }
+
+    /** Sends the blocks in [mask] off, starting around ([fromX], [fromY]). [placed] ones still travel by [dx], [dy]. */
+    private fun fly(
+        l: GameLayout, mask: Long, colors: CellColors, placed: Long, dx: Float, dy: Float,
+        fromX: Float, fromY: Float, power: Float, wait: Float = 0f,
+    ) {
         val sparks = if (particlesEnabled && !reducedMotion) (4 + 9 * power).toInt() else 0
-        result.clearedMask.forEachCell { cell ->
+        mask.forEachCell { cell ->
             val f = flyers.firstOrNull { !it.active } ?: return@forEachCell
             val x = l.boardLeft + (cell % 8 + 0.5f) * l.cell
             val y = l.boardTop + (cell / 8 + 0.5f) * l.cell
             val distance = hypot(x - fromX, y - fromY)
-            val justPlaced = result.placedMask ushr cell and 1L != 0L
+            val justPlaced = placed ushr cell and 1L != 0L
             f.active = true
             f.launched = false
-            f.color = result.colorsBeforeClear[cell]
+            f.color = colors[cell]
             f.homeX = x
             f.homeY = y
             f.startX = if (justPlaced && !reducedMotion) dx else 0f
@@ -409,7 +440,7 @@ class GameStage {
             f.x = x + f.startX
             f.y = y + f.startY
             f.time = 0f
-            f.delay = if (reducedMotion) 0.08f else FLASH + distance / l.cell * STAGGER
+            f.delay = wait + if (reducedMotion) 0.08f else FLASH + distance / l.cell * STAGGER
             f.rotation = 0f
             f.sparks = sparks
             val away = if (distance < 1f) 0f else 1f / distance
@@ -418,10 +449,6 @@ class GameStage {
             f.vy = (y - fromY) * away * spread * 0.6f - l.cell * (5f + 5f * random.nextFloat() + 2f * power)
             f.spin = (random.nextFloat() - 0.5f) * 1_100f
             if (reducedMotion) { f.vx = 0f; f.vy = 0f; f.spin = 0f }
-        }
-        if (!reducedMotion && (result.lines >= 2 || result.after.combo >= 3)) {
-            shakePower = maxOf(shakePower, l.density * (2.5f + 7f * power))
-            shakeTime = 0f
         }
     }
 
@@ -593,6 +620,7 @@ class GameStage {
         private const val FLASH = 0.09f
         private const val STAGGER = 0.032f
         private const val FLIGHT = 0.62f
+        private const val SWEEP_WAIT = 0.25f
         private const val FILL_START = 0.35f
         private const val FILL_ROW = 0.075f
         private const val FILL_LENGTH = 1.45f

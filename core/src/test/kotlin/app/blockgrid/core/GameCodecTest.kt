@@ -9,7 +9,7 @@ import org.junit.Test
 class GameCodecTest {
     @Test fun `round trip through a whole game`() {
         val random = Random(5)
-        var state = GameState(seed = -77, bestAtStart = 1_234)
+        var state = GameState(seed = -77, bestAtStart = 1_234, undoUsed = true, zen = true)
         repeat(200) {
             if (state.needsTray) state = state.withTray(FairGenerator.next(state.board, random))
             assertEquals(state, GameCodec.decode(GameCodec.encode(state)))
@@ -27,6 +27,7 @@ class GameCodecTest {
         assertEquals(listOf(Piece(Shapes.all[22], 1), null, Piece(Shapes.all[0], 4)), state.tray)
         assertEquals(listOf(1284L, 5000L, 11870L), listOf(state.score, state.bestAtStart, state.nextPaletteAt))
         assertEquals(listOf(2, 1, 17, 9, 3, -77, 1), state.run { listOf(combo, idleMoves, moves, lines, bestCombo, seed, paletteStep) })
+        assertEquals(false, state.zen)
         assertEquals("the undo of a running game is still available", false, state.undoUsed)
         assertEquals(state, GameCodec.decode(GameCodec.encode(state)))
         assertNull(GameCodec.decode("$old;0"))

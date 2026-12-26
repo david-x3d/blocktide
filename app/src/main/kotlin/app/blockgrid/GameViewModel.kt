@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.blockgrid.core.Breather
 import app.blockgrid.core.DealContext
 import app.blockgrid.core.GameRules
 import app.blockgrid.core.GameState
@@ -42,42 +43,93 @@ class GameViewModel(
         /** The last set dealt, so that the next one brings something new. */
         val dealt: List<Shape> = emptyList(),
         val dealtBefore: List<Shape> = emptyList(),
-    )
+        /** The breather that led to [game], if it did. */
+        val breather: Breather? = null,
+    ) {
+        /** Makes room if a zen game is stuck. */
+        fun settled(): Run {
+            val breather = GameRules.breathe(game) ?: return this
+            return Run(breather.after, before, dealt, dealtBefore, breather)
+        }
+    }
 
-    private var run by mutableStateOf<Run?>(null)
+    private var classic by mutableStateOf<Run?>(null)
+    private var zen by mutableStateOf<Run?>(null)
+
+    /** Whether [game] is the zen game. Both keep running side by side, only one is on screen. */
+    var zenOpen by mutableStateOf(false)
+        private set
+
+    private var run: Run?
+        get() = if (zenOpen) zen else classic
+        set(value) = if (zenOpen) zen = value else classic = value
 
     /** The current game; stays available after game over so the result can be shown. */
     val game: GameState? get() = run?.game
     val canUndo: Boolean get() = run?.before != null
 
-    val resumable: GameState? get() = game?.takeIf { !it.isGameOver && it.moves > 0 }
+    /** Set if the current game just had to make room for the next piece. */
+    val breather: Breather? get() = run?.breather
+
+    val resumable: GameState? get() = classic?.game?.takeIf { !it.isGameOver && it.moves > 0 }
+    val resumableZen: GameState? get() = zen?.game?.takeIf { it.moves > 0 }
 
     init {
         viewModelScope.launch {
             val saved = store.load()
             settings = saved.settings
             highscore = saved.highscore
-            run = saved.game?.let { Run(it, saved.before, it.shapes(), saved.before?.shapes().orEmpty()) }
+            classic = saved.game?.toRun(saved.before)
+            zen = saved.zen?.toRun(saved.zenBefore)
+            zenOpen = saved.zenOpen && zen != null
             loaded = true
-            refillTray()
+            refillTray(classic)
+            refillTray(zen)
         }
     }
 
     private fun GameState.shapes(): List<Shape> = tray.mapNotNull { it?.shape }
 
+    private fun GameState.toRun(before: GameState?) =
+        Run(this, before, shapes(), before?.shapes().orEmpty()).settled()
+
+    /** Starts a new normal game. A zen game is not affected. */
     fun newGame() {
-        run = Run(GameState(bestAtStart = highscore, seed = random.nextInt()))
-        refillTray()
+        zenOpen = false
+        start(GameState(bestAtStart = highscore, seed = random.nextInt()))
+    }
+
+    /** Starts a new zen game. A normal game is not affected. */
+    fun newZenGame() {
+        zenOpen = true
+        start(GameState(seed = random.nextInt(), zen = true))
+    }
+
+    private fun start(game: GameState) {
+        run = Run(game)
+        refillTray(run)
         persist()
+    }
+
+    /** Puts the normal game back on screen. */
+    fun openGame() {
+        zenOpen = false
+        persist()
+    }
+
+    /** Puts the zen game on screen, a new one if there is none. */
+    fun openZen() {
+        zenOpen = true
+        if (zen == null) newZenGame() else persist()
     }
 
     /** Applies a move right away. New pieces, if needed, arrive a moment later from [compute]. */
     fun place(slot: Int, row: Int, col: Int): MoveResult? {
         val current = run ?: return null
         val result = GameRules.place(current.game, slot, row, col) ?: return null
-        run = Run(result.after, current.game.takeUnless { it.undoUsed }, current.dealt, current.dealt)
-        highscore = maxOf(highscore, result.after.score)
-        refillTray()
+        run = Run(result.after, current.game.takeUnless { it.undoUsed }, current.dealt, current.dealt).settled()
+        if (!zenOpen) highscore = maxOf(highscore, result.after.score)
+        refillTray(run)
         persist()
         return result
     }
@@ -90,7 +142,7 @@ class GameViewModel(
         val current = run ?: return false
         val before = current.before ?: return false
         val restored = GameRules.undo(before, current.game) ?: return false
-        if (highscore <= current.game.score) highscore = maxOf(before.bestAtStart, before.score)
+        if (!zenOpen && highscore <= current.game.score) highscore = maxOf(before.bestAtStart, before.score)
         run = Run(restored, dealt = current.dealtBefore)
         persist()
         return true
@@ -101,23 +153,24 @@ class GameViewModel(
         persist()
     }
 
-    private fun refillTray() {
-        val current = run?.takeIf { it.game.needsTray } ?: return
+    private fun refillTray(current: Run?) {
+        if (current?.game?.needsTray != true) return
         val generator = PieceGenerator.of(settings.fairPieces)
         viewModelScope.launch {
             val game = current.game
             val context = DealContext(game.score, game.moves, current.dealt)
             val pieces = withContext(compute) { generator.next(game.board, random, context) }
             // A new game or an undo in the meantime makes these pieces obsolete.
-            if (run === current) {
-                run = Run(game.withTray(pieces), current.before, pieces.map { it.shape }, current.dealtBefore)
+            val next = Run(game.withTray(pieces), current.before, pieces.map { it.shape }, current.dealtBefore).settled()
+            if (classic === current || zen === current) {
+                if (game.zen) zen = next else classic = next
                 persist()
             }
         }
     }
 
     private fun persist() {
-        val running = run?.takeUnless { it.game.isGameOver }
-        store.save(Saved(settings, highscore, running?.game, running?.before))
+        val running = classic?.takeUnless { it.game.isGameOver }
+        store.save(Saved(settings, highscore, running?.game, running?.before, zen?.game, zen?.before, zenOpen))
     }
 }

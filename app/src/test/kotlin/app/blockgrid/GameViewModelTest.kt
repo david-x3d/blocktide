@@ -149,6 +149,36 @@ class GameViewModelTest {
         assertEquals(5_000, other.highscore)
     }
 
+    @Test fun `zen and normal game live side by side and pieces reach the right one`() {
+        val model = start(Saved(Settings(), 100, state("##")))
+        model.place(0, 0, 0)
+        val normal = model.game!!
+        assertTrue(normal.needsTray)
+        // Switching while the normal game still waits for its pieces.
+        model.openZen()
+        assertTrue(model.game!!.zen)
+        assertEquals("nothing played yet", null, model.resumableZen)
+        deal()
+        assertFalse(model.game!!.needsTray)
+        repeat(3) { slot -> model.place(slot, 0, 5 * (slot % 2)) ?: model.place(slot, 4, 0) }
+        assertEquals("zen never touches the highscore", 100, model.highscore)
+        model.openGame()
+        assertEquals(normal.board, model.game!!.board)
+        assertFalse(model.game!!.needsTray)
+        waitFor { load().run { game == model.game && zen == model.resumableZen && !zenOpen } }
+        model.newGame()
+        assertTrue("a new normal game keeps the zen game", model.resumableZen != null)
+    }
+
+    @Test fun `a zen game reopens on screen after a restart`() {
+        start(Saved(Settings(), 100, state("##"))).openZen()
+        deal()
+        waitFor { load().run { zenOpen && zen?.needsTray == false } }
+        val model = start()
+        assertTrue(model.zenOpen && model.game!!.zen)
+        assertEquals(5, model.resumable!!.moves)
+    }
+
     @Test fun `an unrelated earlier state is ignored`() {
         store.save(Saved(Settings(), 0, state("##"), state("#").copy(moves = 2)))
         waitFor { load().game != null }

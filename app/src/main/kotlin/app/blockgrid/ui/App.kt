@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -75,19 +76,24 @@ fun App(viewModel: GameViewModel, sounds: SoundPlayer, haptics: Haptics) {
                         HomeScreen(
                             highscore = viewModel.highscore,
                             resumable = viewModel.resumable,
+                            zen = viewModel.resumableZen,
                             onPlay = { viewModel.newGame(); screen = Screen.GAME },
-                            onResume = { screen = Screen.GAME },
+                            onResume = { viewModel.openGame(); screen = Screen.GAME },
+                            onZen = { viewModel.openZen(); screen = Screen.GAME },
                             onSettings = { settingsFromGame = false; screen = Screen.SETTINGS },
                         )
                     }
 
-                    Screen.GAME -> GameScreen(
-                        viewModel = viewModel,
-                        sounds = sounds,
-                        haptics = haptics,
-                        onHome = { screen = Screen.HOME },
-                        onSettings = { settingsFromGame = true; screen = Screen.SETTINGS },
-                    )
+                    // Each mode gets a screen of its own, so no animation leaks from one into the other.
+                    Screen.GAME -> key(viewModel.zenOpen) {
+                        GameScreen(
+                            viewModel = viewModel,
+                            sounds = sounds,
+                            haptics = haptics,
+                            onHome = { screen = Screen.HOME },
+                            onSettings = { settingsFromGame = true; screen = Screen.SETTINGS },
+                        )
+                    }
 
                     Screen.SETTINGS -> {
                         SystemBarIcons(dark = MaterialTheme.colorScheme.background.luminance() > 0.4f)

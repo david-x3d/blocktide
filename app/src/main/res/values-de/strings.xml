@@ -44,4 +44,10 @@
     <string name="style_pixel">Pixel</string>
     <string name="style_round">Rund</string>
     <string name="undo">Letzten Zug zurücknehmen</string>
+    <string name="zen">Zen</string>
+    <string name="zen_endless">Endlos</string>
+    <string name="zen_breather">Durchatmen</string>
+    <string name="zen_restart">Neu beginnen</string>
+    <string name="zen_restart_title">Neu beginnen?</string>
+    <string name="zen_restart_text">Dein Zen-Spiel mit %1$s Punkten geht dabei verloren.</string>
 </resources>

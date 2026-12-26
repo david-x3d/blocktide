@@ -46,4 +46,11 @@
     <string name="style_pixel">Pixel</string>
     <string name="style_round">Round</string>
     <string name="undo">Undo last move</string>
+    <string name="zen">Zen</string>
+    <string name="zen_endless">Endless</string>
+    <!-- Appears when zen mode clears some space because nothing fits any more. -->
+    <string name="zen_breather">Deep breath</string>
+    <string name="zen_restart">Start over</string>
+    <string name="zen_restart_title">Start over?</string>
+    <string name="zen_restart_text">Your zen game with %1$s points will be lost.</string>
 </resources>

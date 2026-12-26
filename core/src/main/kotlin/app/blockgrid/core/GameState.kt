@@ -20,6 +20,8 @@ data class GameState(
     val nextPaletteAt: Long = PaletteSchedule.gap(seed, 0).toLong(),
     /** Each game allows taking back one move. */
     val undoUsed: Boolean = false,
+    /** A zen game never ends, see [GameRules.breathe]. */
+    val zen: Boolean = false,
 ) {
     init {
         require(tray.size == TRAY_SIZE)

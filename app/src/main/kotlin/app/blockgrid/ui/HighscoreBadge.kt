@@ -94,3 +94,31 @@ fun HighscoreBadge(value: Long, progress: Float, modifier: Modifier = Modifier, 
         )
     }
 }
+
+private val Jade = Brush.verticalGradient(listOf(Color(0xFFD9FFF1), Color(0xFF7FE8C8), Color(0xFF3CC3A6)))
+private val Pine = Color(0xFF00382D)
+
+/** Takes the place of the highscore in a zen game, where there is nothing to beat. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ZenBadge(modifier: Modifier = Modifier, height: Dp = 40.dp) {
+    Row(
+        modifier.height(height).clip(CircleShape).background(Night.copy(alpha = 0.88f)).semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.padding(start = height * 0.09f).size(height * 0.82f).background(Jade, MaterialShapes.Flower.toShape()),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(R.drawable.ic_zen), null, Modifier.size(height * 0.56f), tint = Pine)
+        }
+        val font = with(LocalDensity.current) { (height * 0.54f).toSp() }
+        Text(
+            stringResource(R.string.zen),
+            style = TextStyle(brush = Jade, fontFamily = HeroFont, fontSize = font, lineHeight = font),
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(start = height * 0.22f, end = height * 0.42f),
+        )
+    }
+}

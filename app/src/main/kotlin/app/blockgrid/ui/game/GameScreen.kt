@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -63,6 +64,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -98,6 +100,7 @@ import app.blockgrid.feedback.Haptics
 import app.blockgrid.feedback.SoundPlayer
 import app.blockgrid.ui.HighscoreBadge
 import app.blockgrid.ui.SystemBarIcons
+import app.blockgrid.ui.ZenBadge
 import app.blockgrid.ui.animateCount
 import app.blockgrid.ui.formatScore
 import app.blockgrid.ui.theme.GameLook
@@ -137,7 +140,6 @@ fun GameScreen(
         shownPalette = palette
     }
     LaunchedEffect(stage) { stage.run() }
-    LaunchedEffect(game) { stage.sync(game) }
 
     var record by remember { mutableStateOf(false) }
     val over = game.isGameOver
@@ -162,6 +164,23 @@ fun GameScreen(
     val density = LocalDensity.current
 
     fun textStyle(px: Float) = with(density) { TextStyle(fontFamily = HeroFont, fontSize = px.toSp()) }
+
+    LaunchedEffect(game) {
+        val breather = viewModel.breather
+        if (breather != null && stage.sweep(breather)) {
+            // Waits for a combo text of the same move to leave.
+            val busy = stage.texts.any { it.big && it.layout != null }
+            stage.layout?.let { l ->
+                stage.showText(
+                    measurer.measure(resources.getString(R.string.zen_breather), textStyle(l.cell * 0.85f), maxLines = 1),
+                    l.boardLeft + l.boardSize / 2, l.boardTop + l.boardSize / 2, big = true, delay = if (busy) 1.1f else 0.2f,
+                )
+            }
+            sounds.clear(combo = 1, lines = 1)
+            haptics.snap()
+        }
+        stage.sync(game)
+    }
 
     fun drop() {
         val slot = stage.heldSlot
@@ -219,6 +238,23 @@ fun GameScreen(
         haptics.snap()
     }
 
+    var restart by rememberSaveable { mutableStateOf(false) }
+    if (restart) {
+        AlertDialog(
+            onDismissRequest = { restart = false },
+            title = { Text(stringResource(R.string.zen_restart_title)) },
+            text = { Text(stringResource(R.string.zen_restart_text, formatScore(game.score))) },
+            confirmButton = {
+                Button({ restart = false; stage.reset(); viewModel.newZenGame() }, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(R.string.zen_restart))
+                }
+            },
+            dismissButton = {
+                TextButton({ restart = false }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+
     if (record) {
         LaunchedEffect(Unit) {
             delay(250)
@@ -254,7 +290,7 @@ fun GameScreen(
                 .semantics { contentDescription = boardText }
                 .drawBehind { with(renderer) { drawBoard() } },
         )
-        Header(viewModel, game, look, layout, ::undo, onHome, onSettings)
+        Header(viewModel, game, look, layout, ::undo, { if (game.moves > 0) restart = true }, onHome, onSettings)
         Box(
             Modifier
                 .fillMaxSize()
@@ -354,6 +390,7 @@ private fun Header(
     look: GameLook,
     layout: GameLayout,
     onUndo: () -> Unit,
+    onRestart: () -> Unit,
     onHome: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -368,14 +405,21 @@ private fun Header(
         Row(verticalAlignment = Alignment.CenterVertically) {
             val best = viewModel.highscore
             val narrow = layout.headerWidth < 330 * layout.density
-            HighscoreBadge(
-                best, progress = if (best == 0L) 0f else (game.score.toDouble() / best).toFloat(),
-                height = if (narrow) 32.dp else 40.dp,
-            )
+            val height = if (narrow) 32.dp else 40.dp
+            if (game.zen) {
+                ZenBadge(height = height)
+            } else {
+                HighscoreBadge(best, progress = if (best == 0L) 0f else (game.score.toDouble() / best).toFloat(), height = height)
+            }
             Spacer(Modifier.weight(1f))
             val colors = IconButtonDefaults.iconButtonColors(contentColor = content, disabledContentColor = content.copy(alpha = 0.3f))
             IconButton(onUndo, enabled = viewModel.canUndo, shapes = IconButtonDefaults.shapes(), colors = colors, modifier = Modifier.testTag("undo")) {
                 Icon(painterResource(R.drawable.ic_undo), stringResource(R.string.undo))
+            }
+            if (game.zen) {
+                IconButton(onRestart, shapes = IconButtonDefaults.shapes(), colors = colors, modifier = Modifier.testTag("restart")) {
+                    Icon(painterResource(R.drawable.ic_replay), stringResource(R.string.zen_restart))
+                }
             }
             IconButton(onHome, shapes = IconButtonDefaults.shapes(), colors = colors) {
                 Icon(painterResource(R.drawable.ic_home), stringResource(R.string.home))

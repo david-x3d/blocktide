@@ -63,11 +63,14 @@ class AppFlowTest {
     private lateinit var viewModel: GameViewModel
     private val models = ViewModelStore()
 
-    private fun launch(settings: Settings = Settings(theme = ThemeMode.LIGHT), highscore: Long = 0, game: GameState? = null) {
+    private fun launch(settings: Settings = Settings(theme = ThemeMode.LIGHT), highscore: Long = 0, game: GameState? = null) =
+        launch(Saved(settings, highscore, game))
+
+    private fun launch(saved: Saved) {
         val dataStore = PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "game.preferences_pb") }
         store = GameStore(dataStore, scope)
-        runBlocking { store.save(Saved(settings, highscore, game)) }
-        waitFor { runBlocking { store.load() } == Saved(settings, highscore, game) }
+        runBlocking { store.save(saved) }
+        waitFor { runBlocking { store.load() } == saved }
         viewModel = GameViewModel(store, Random(1), Dispatchers.Unconfined).also { models.put("game", it) }
         rule.mainClock.autoAdvance = false
         val context = RuntimeEnvironment.getApplication()
@@ -270,6 +273,57 @@ class AppFlowTest {
         frames(3_500)
         rule.onNodeWithTag("result").assertIsDisplayed()
         rule.onNodeWithTag("undo_end").assertDoesNotExist()
+    }
+
+    @Test fun `zen makes room instead of ending and leaves the normal game alone`() {
+        val (bits, colors) = board(
+            "1.1.1.1.", ".2.2.2.2", "3.3.3.3.", ".4.4.4.4", "5.5.5.5.", ".6.6.6.6", "0.0.0.0.", ".1.1.1.1",
+        )
+        val normal = demo("#/#", "###", "##/##", combo = 3, palette = 1)
+        val zen = GameState(
+            board = bits, colors = colors, score = 30_000, moves = 20, lines = 4, bestCombo = 2, nextPaletteAt = 36_000, zen = true,
+            tray = listOf(Piece(shape("#"), 0), Piece(shape("##"), 1), Piece(shape("##"), 2)),
+        )
+        launch(Saved(Settings(theme = ThemeMode.LIGHT), 21_680, normal, zen = zen))
+        rule.onNodeWithTag("zen").performScrollTo().performClick()
+        frames(900)
+        play(0, 0, 1)
+        frames(420); screenshot("zen_breather")
+        assertFalse(viewModel.game!!.isGameOver)
+        assertTrue(viewModel.game!!.board.filledCount < 33)
+        assertEquals(30_001, viewModel.game!!.score)
+        assertEquals(21_680, viewModel.highscore)
+        frames(4_000)
+        rule.onNodeWithTag("result").assertDoesNotExist()
+        screenshot("zen")
+        rule.onNodeWithTag("undo").performClick()
+        frames(900)
+        assertEquals(zen.copy(undoUsed = true), viewModel.game)
+        waitFor { runBlocking { store.load() }.let { it.zen == viewModel.game && it.game == normal && it.zenOpen } }
+        rule.onNodeWithContentDescription("Startseite").performClick()
+        frames(900)
+        screenshot("home_zen")
+        rule.onNodeWithTag("play").performClick()
+        frames(900)
+        assertEquals("the normal game is untouched", normal, viewModel.game)
+        assertEquals(zen.copy(undoUsed = true), viewModel.resumableZen)
+    }
+
+    @Test fun `starting zen over needs a confirmation`() {
+        launch(Saved(Settings(theme = ThemeMode.LIGHT), 0, null, zen = demo("#/#", "###", "##/##").copy(zen = true), zenOpen = true))
+        rule.onNodeWithTag("zen").performScrollTo().performClick()
+        frames(900)
+        rule.onNodeWithTag("restart").performClick()
+        frames(400)
+        rule.onNodeWithText("Abbrechen").performClick()
+        frames(400)
+        assertEquals(40, viewModel.game!!.moves)
+        rule.onNodeWithTag("restart").performClick()
+        frames(400)
+        rule.onNodeWithText("Neu beginnen").performClick()
+        frames(900)
+        assertEquals(0, viewModel.game!!.moves)
+        assertTrue(viewModel.game!!.zen)
     }
 
     @Test fun `beating the highscore celebrates`() {

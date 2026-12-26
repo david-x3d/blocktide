@@ -4,10 +4,10 @@ package app.blockgrid.core
 object GameCodec {
     private const val VERSION = "2"
 
-    /** Up to app version 1.0.4: the same without the last field. */
+    /** Up to app version 1.0.4: the same without the last two fields. */
     private const val VERSION_1 = "1"
     private const val FIELDS_1 = 16
-    private const val FIELDS = 17
+    private const val FIELDS = 18
     private const val SEPARATOR = ';'
 
     fun encode(state: GameState): String = listOf(
@@ -16,7 +16,7 @@ object GameCodec {
         state.tray.joinToString(",") { p -> p?.let { "${it.shape.id}:${it.color}" } ?: "-" },
         state.score, state.combo, state.idleMoves, state.moves, state.lines, state.bestCombo,
         state.bestAtStart, state.seed, state.paletteStep, state.nextPaletteAt,
-        if (state.undoUsed) 1 else 0,
+        if (state.undoUsed) 1 else 0, if (state.zen) 1 else 0,
     ).joinToString(SEPARATOR.toString())
 
     /** Returns `null` for anything that is not a complete, consistent saved game. */
@@ -43,7 +43,7 @@ object GameCodec {
             moves = f[9].toInt(), lines = f[10].toInt(), bestCombo = f[11].toInt(),
             bestAtStart = f[12].toLong(), seed = f[13].toInt(),
             paletteStep = f[14].toInt(), nextPaletteAt = f[15].toLong(),
-            undoUsed = current && flag(f[16]),
+            undoUsed = current && flag(f[16]), zen = current && flag(f[17]),
         )
         return state.takeIf { it.isConsistent() }
     }
