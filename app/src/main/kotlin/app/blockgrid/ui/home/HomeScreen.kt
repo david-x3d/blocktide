@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,6 +50,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -72,23 +72,33 @@ import kotlinx.coroutines.launch
 @Composable
 fun HomeScreen(
     highscore: Long,
+    gamesPlayed: Int,
     resumable: GameState?,
     zen: GameState?,
     onPlay: () -> Unit,
     onResume: () -> Unit,
     onZen: () -> Unit,
+    onStatistics: () -> Unit,
     onSettings: () -> Unit,
 ) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
         val wide = maxWidth > maxHeight
-        val hero = if (wide) minOf(maxHeight * 0.7f, maxWidth * 0.4f) else minOf(maxWidth * 0.72f, maxHeight * 0.36f, 380.dp)
+        val hero = if (wide) minOf(maxHeight * 0.48f, maxWidth * 0.4f) else minOf(maxWidth * 0.72f, maxHeight * 0.36f, 380.dp)
         val actions: @Composable () -> Unit = {
-            Actions(highscore, resumable, onResume, onPlay = { if (resumable != null) confirm = true else onPlay() }) {
+            Actions(highscore, resumable, onResume, onPlay = { if (resumable != null) confirm = true else onPlay() })
+        }
+        val tiles: @Composable () -> Unit = {
+            Row(Modifier.widthIn(max = 420.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Tile(
                     R.drawable.ic_zen, MaterialShapes.Flower, stringResource(R.string.zen),
                     zen?.let { formatScore(it.score) } ?: stringResource(R.string.zen_endless),
                     MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary, Modifier.weight(1f).testTag("zen"), onZen,
+                )
+                Tile(
+                    R.drawable.ic_statistics, MaterialShapes.Cookie4Sided, stringResource(R.string.statistics),
+                    pluralStringResource(R.plurals.games, gamesPlayed, gamesPlayed),
+                    MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.weight(1f).testTag("statistics"), onStatistics,
                 )
             }
         }
@@ -98,8 +108,15 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(48.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Emblem(hero)
-                Box(Modifier.widthIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) { actions() }
+                Column(
+                    Modifier.weight(1f).widthIn(max = 420.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Emblem(hero)
+                    tiles()
+                }
+                Box(Modifier.weight(1f).widthIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) { actions() }
             }
         } else {
             Column(
@@ -108,7 +125,10 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterVertically),
             ) {
                 Emblem(hero)
-                Box(Modifier.widthIn(max = 420.dp)) { actions() }
+                Column(Modifier.widthIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    actions()
+                    tiles()
+                }
             }
         }
         FilledTonalIconButton(
@@ -141,7 +161,6 @@ private fun Actions(
     resumable: GameState?,
     onResume: () -> Unit,
     onPlay: () -> Unit,
-    tiles: @Composable RowScope.() -> Unit,
 ) {
     Column(
         Modifier.fillMaxWidth(),
@@ -176,7 +195,6 @@ private fun Actions(
         } else {
             BigButton(stringResource(R.string.play), R.drawable.ic_play_arrow, onPlay)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), content = tiles)
     }
 }
 

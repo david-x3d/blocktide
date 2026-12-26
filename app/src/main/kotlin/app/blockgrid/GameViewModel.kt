@@ -13,6 +13,7 @@ import app.blockgrid.core.GameState
 import app.blockgrid.core.MoveResult
 import app.blockgrid.core.PieceGenerator
 import app.blockgrid.core.Shape
+import app.blockgrid.core.Statistics
 import app.blockgrid.data.GameStore
 import app.blockgrid.data.Saved
 import app.blockgrid.data.Settings
@@ -34,6 +35,13 @@ class GameViewModel(
         private set
     var highscore by mutableLongStateOf(0L)
         private set
+
+    /** All finished normal games; a game given up for a new one counts as finished. */
+    var statistics by mutableStateOf(Statistics())
+        private set
+
+    /** [statistics] without the game that has just ended, for the case that its last move is taken back. */
+    private var statisticsBefore = Statistics()
 
     /** A game together with what is needed to take back its last move. */
     private class Run(
@@ -79,6 +87,7 @@ class GameViewModel(
             val saved = store.load()
             settings = saved.settings
             highscore = saved.highscore
+            statistics = saved.statistics
             classic = saved.game?.toRun(saved.before)
             zen = saved.zen?.toRun(saved.zenBefore)
             zenOpen = saved.zenOpen && zen != null
@@ -96,6 +105,7 @@ class GameViewModel(
     /** Starts a new normal game. A zen game is not affected. */
     fun newGame() {
         zenOpen = false
+        resumable?.let { statistics += it }
         start(GameState(bestAtStart = highscore, seed = random.nextInt()))
     }
 
@@ -129,6 +139,7 @@ class GameViewModel(
         val result = GameRules.place(current.game, slot, row, col) ?: return null
         run = Run(result.after, current.game.takeUnless { it.undoUsed }, current.dealt, current.dealt).settled()
         if (!zenOpen) highscore = maxOf(highscore, result.after.score)
+        if (!zenOpen) countIfOver()
         refillTray(run)
         persist()
         return result
@@ -142,6 +153,7 @@ class GameViewModel(
         val current = run ?: return false
         val before = current.before ?: return false
         val restored = GameRules.undo(before, current.game) ?: return false
+        if (!zenOpen && current.game.isGameOver) statistics = statisticsBefore
         if (!zenOpen && highscore <= current.game.score) highscore = maxOf(before.bestAtStart, before.score)
         run = Run(restored, dealt = current.dealtBefore)
         persist()
@@ -163,14 +175,26 @@ class GameViewModel(
             // A new game or an undo in the meantime makes these pieces obsolete.
             val next = Run(game.withTray(pieces), current.before, pieces.map { it.shape }, current.dealtBefore).settled()
             if (classic === current || zen === current) {
-                if (game.zen) zen = next else classic = next
+                if (game.zen) {
+                    zen = next
+                } else {
+                    classic = next
+                    countIfOver()
+                }
                 persist()
             }
         }
     }
 
+    /** Call once after each change of the normal game. Purely random pieces can end it, too. */
+    private fun countIfOver() {
+        val game = classic?.game?.takeIf { it.isGameOver } ?: return
+        statisticsBefore = statistics
+        statistics += game
+    }
+
     private fun persist() {
         val running = classic?.takeUnless { it.game.isGameOver }
-        store.save(Saved(settings, highscore, running?.game, running?.before, zen?.game, zen?.before, zenOpen))
+        store.save(Saved(settings, highscore, running?.game, running?.before, zen?.game, zen?.before, zenOpen, statistics))
     }
 }

@@ -9,6 +9,7 @@ import app.blockgrid.core.Board
 import app.blockgrid.core.GameState
 import app.blockgrid.core.Piece
 import app.blockgrid.core.Shapes
+import app.blockgrid.core.Statistics
 import app.blockgrid.data.GameStore
 import app.blockgrid.data.Saved
 import app.blockgrid.data.Settings
@@ -177,6 +178,42 @@ class GameViewModelTest {
         val model = start()
         assertTrue(model.zenOpen && model.game!!.zen)
         assertEquals(5, model.resumable!!.moves)
+    }
+
+    private val checkers = Board(-0x55AA55AA55AA55ABL)
+
+    @Test fun `each finished game counts exactly once, also with undo`() {
+        val free = (0 until 64).first { !checkers.isFilled(it / 8, it % 8) }
+        val stuckSoon = state("#", "##", "##", board = checkers).copy(score = 500, lines = 4, bestCombo = 2)
+        val model = start(Saved(Settings(), 9_000, stuckSoon))
+        model.place(0, free / 8, free % 8)
+        assertTrue(model.game!!.isGameOver)
+        val once = Statistics(games = 1, totalScore = 501, lines = 4, bestCombo = 2, scores = listOf(501))
+        assertEquals(once, model.statistics)
+        waitFor { load().run { statistics == once && game == null } }
+
+        assertTrue(model.undo())
+        assertEquals(Statistics(), model.statistics)
+        waitFor { load().run { statistics == Statistics() && game == model.game } }
+
+        model.place(0, free / 8, free % 8)
+        assertEquals(once, model.statistics)
+        model.newGame()
+        assertEquals("already counted when it ended", once, model.statistics)
+    }
+
+    @Test fun `a game given up counts, an untouched one does not`() {
+        val model = start(Saved(Settings(), 9_000, state("#").copy(score = 70)))
+        model.newGame()
+        assertEquals(listOf(70L), model.statistics.scores)
+        deal()
+        model.newGame()
+        assertEquals(1, model.statistics.games)
+        model.openZen()
+        deal()
+        model.place(0, 0, 0)
+        model.newZenGame()
+        assertEquals("zen stays out of it", 1, model.statistics.games)
     }
 
     @Test fun `an unrelated earlier state is ignored`() {

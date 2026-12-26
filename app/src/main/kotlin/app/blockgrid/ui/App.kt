@@ -29,9 +29,10 @@ import app.blockgrid.feedback.SoundPlayer
 import app.blockgrid.ui.game.GameScreen
 import app.blockgrid.ui.home.HomeScreen
 import app.blockgrid.ui.settings.SettingsScreen
+import app.blockgrid.ui.statistics.StatisticsScreen
 import app.blockgrid.ui.theme.AppTheme
 
-private enum class Screen { HOME, GAME, SETTINGS }
+private enum class Screen { HOME, GAME, SETTINGS, STATISTICS }
 
 @Composable
 fun App(viewModel: GameViewModel, sounds: SoundPlayer, haptics: Haptics) {
@@ -75,11 +76,13 @@ fun App(viewModel: GameViewModel, sounds: SoundPlayer, haptics: Haptics) {
                         SystemBarIcons(dark = MaterialTheme.colorScheme.background.luminance() > 0.4f)
                         HomeScreen(
                             highscore = viewModel.highscore,
+                            gamesPlayed = viewModel.statistics.games,
                             resumable = viewModel.resumable,
                             zen = viewModel.resumableZen,
                             onPlay = { viewModel.newGame(); screen = Screen.GAME },
                             onResume = { viewModel.openGame(); screen = Screen.GAME },
                             onZen = { viewModel.openZen(); screen = Screen.GAME },
+                            onStatistics = { screen = Screen.STATISTICS },
                             onSettings = { settingsFromGame = false; screen = Screen.SETTINGS },
                         )
                     }
@@ -102,6 +105,11 @@ fun App(viewModel: GameViewModel, sounds: SoundPlayer, haptics: Haptics) {
                             onChange = viewModel::updateSettings,
                             onBack = { screen = if (settingsFromGame) Screen.GAME else Screen.HOME },
                         )
+                    }
+
+                    Screen.STATISTICS -> {
+                        SystemBarIcons(dark = MaterialTheme.colorScheme.background.luminance() > 0.4f)
+                        StatisticsScreen(viewModel.statistics, viewModel.highscore, onBack = { screen = Screen.HOME })
                     }
                 }
             }

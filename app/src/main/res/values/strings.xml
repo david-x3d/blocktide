@@ -53,4 +53,19 @@
     <string name="zen_restart">Start over</string>
     <string name="zen_restart_title">Start over?</string>
     <string name="zen_restart_text">Your zen game with %1$s points will be lost.</string>
+    <string name="statistics">Statistics</string>
+    <plurals name="games">
+        <item quantity="one">%1$d game</item>
+        <item quantity="other">%1$d games</item>
+    </plurals>
+    <string name="stat_games">Games played</string>
+    <string name="stat_average">Average score</string>
+    <string name="statistics_note">Counts finished games, including those you gave up for a new one. Zen games are left out.</string>
+    <string name="statistics_empty">Nothing here yet</string>
+    <string name="statistics_empty_text">Finish your first game and see how your scores develop.</string>
+    <string name="chart_title">Latest scores</string>
+    <string name="chart_game">Game %1$s</string>
+    <string name="chart_order">Oldest to latest</string>
+    <string name="chart_average">Average</string>
+    <string name="chart_description" tools:ignore="PluralsCandidate">Scores of the last %1$d games, from %2$s to %3$s points, %4$s in the latest one</string>
 </resources>

@@ -23,6 +23,7 @@ import app.blockgrid.core.GameState
 import app.blockgrid.core.PaletteSchedule
 import app.blockgrid.core.Piece
 import app.blockgrid.core.Shapes
+import app.blockgrid.core.Statistics
 import app.blockgrid.data.BlockStyle
 import app.blockgrid.data.GameStore
 import app.blockgrid.data.Saved
@@ -324,6 +325,57 @@ class AppFlowTest {
         frames(900)
         assertEquals(0, viewModel.game!!.moves)
         assertTrue(viewModel.game!!.zen)
+    }
+
+    @Test fun `statistics start with a friendly empty page`() {
+        launch()
+        rule.onNodeWithTag("statistics").performScrollTo().performClick()
+        frames(900)
+        rule.onNodeWithTag("statistics_empty").assertIsDisplayed()
+        screenshot("statistics_empty")
+    }
+
+    private val history = listOf(
+        1_240L, 3_870, 2_115, 8_902, 5_330, 640, 12_480, 7_215, 9_980, 4_410, 15_260, 11_035, 3_190, 21_680, 6_720, 13_845, 9_110, 17_390, 2_480, 12_904,
+    )
+
+    @Test fun `statistics show totals and single games`() {
+        val statistics = Statistics(history.size, history.sum(), 812, 9, history)
+        launch(Saved(Settings(theme = ThemeMode.LIGHT), 21_680, null, statistics = statistics))
+        rule.onNodeWithTag("statistics").performScrollTo().performClick()
+        frames(1_500)
+        rule.onNodeWithTag("stat_games", useUnmergedTree = true).assertTextEquals("20")
+        rule.onNodeWithTag("stat_lines", useUnmergedTree = true).assertTextEquals("812")
+        rule.onNodeWithTag("chart_value").assertTextEquals("12.904")
+        rule.onNodeWithTag("chart").performScrollTo()
+        frames(300)
+        screenshot("statistics")
+        rule.onNodeWithTag("chart").performTouchInput { down(Offset(width * 0.99f, height / 2f)) }
+        for (i in 1..20) rule.onNodeWithTag("chart").performTouchInput { moveBy(Offset(-width * 0.05f, 0f)) }
+        rule.onNodeWithTag("chart").performTouchInput { up() }
+        frames(300)
+        rule.onNodeWithTag("chart_value").assertTextEquals("1.240")
+        rule.onNodeWithTag("chart").performTouchInput { down(center); up() }
+        rule.waitForIdle()
+        frames(300)
+        rule.onNodeWithTag("chart_value").assertTextEquals("9.980")
+        rule.onNodeWithContentDescription("Zurück").performClick()
+        frames(900)
+        rule.onNodeWithTag("play").assertExists()
+    }
+
+    @Test @Config(qualifiers = "de-w915dp-h412dp-420dpi")
+    fun `statistics in landscape and amoled`() {
+        val scores = List(50) { history[it % 20] * (it + 10) / 30 }
+        launch(Saved(Settings(theme = ThemeMode.DARK, amoled = true), 1_234_567, null, statistics = Statistics(130, 1_900_000, 6_012, 14, scores)))
+        rule.onNodeWithTag("statistics").performClick()
+        frames(1_500)
+        screenshot("statistics_landscape")
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithTag("chart").performScrollTo()
+        rule.mainClock.autoAdvance = false
+        frames(300)
+        screenshot("statistics_landscape_chart")
     }
 
     @Test fun `beating the highscore celebrates`() {

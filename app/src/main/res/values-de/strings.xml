@@ -50,4 +50,19 @@
     <string name="zen_restart">Neu beginnen</string>
     <string name="zen_restart_title">Neu beginnen?</string>
     <string name="zen_restart_text">Dein Zen-Spiel mit %1$s Punkten geht dabei verloren.</string>
+    <string name="statistics">Statistik</string>
+    <plurals name="games">
+        <item quantity="one">%1$d Spiel</item>
+        <item quantity="other">%1$d Spiele</item>
+    </plurals>
+    <string name="stat_games">Gespielte Spiele</string>
+    <string name="stat_average">Durchschnitt</string>
+    <string name="statistics_note">Zählt beendete Spiele, auch solche, die du für ein neues aufgegeben hast. Zen-Spiele zählen nicht mit.</string>
+    <string name="statistics_empty">Noch nichts zu sehen</string>
+    <string name="statistics_empty_text">Beende dein erstes Spiel und verfolge, wie sich deine Punkte entwickeln.</string>
+    <string name="chart_title">Letzte Ergebnisse</string>
+    <string name="chart_game">Spiel %1$s</string>
+    <string name="chart_order">Älteste bis neueste</string>
+    <string name="chart_average">Durchschnitt</string>
+    <string name="chart_description">Punkte der letzten %1$d Spiele, von %2$s bis %3$s, zuletzt %4$s</string>
 </resources>
