@@ -36,7 +36,8 @@ data class GameLook(
 private fun mutedOn(background: Color): Color {
     val base = Oklch.of(background)
     // Darker on light grounds, lighter on dark ones, with only a hint of the background's hue.
-    return Oklch(base.l + if (base.l > 0.58f) -0.17f else 0.20f, minOf(0.02f, base.c), base.h).toColor()
+    val lightness = if (base.l > 0.41f) base.l - 0.17f else maxOf(0.34f, base.l + 0.20f)
+    return Oklch(lightness, minOf(0.02f, base.c), base.h).toColor()
 }
 
 /** The rotating color palettes. Index 0 follows the wallpaper, the rest are fixed moods. */

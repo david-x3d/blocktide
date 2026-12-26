@@ -42,6 +42,7 @@ class GameStore(private val dataStore: DataStore<Preferences>, scope: CoroutineS
             particles = p[PARTICLES] ?: defaults.particles,
             theme = ThemeMode.entries.find { it.name == p[THEME] } ?: defaults.theme,
             amoled = p[AMOLED] ?: defaults.amoled,
+            blockStyle = BlockStyle.entries.find { it.name == p[BLOCK_STYLE] } ?: defaults.blockStyle,
         )
         return Saved(settings, (p[HIGHSCORE] ?: 0L).coerceAtLeast(0L), p[GAME]?.let(GameCodec::decode))
     }
@@ -60,6 +61,7 @@ class GameStore(private val dataStore: DataStore<Preferences>, scope: CoroutineS
                 p[PARTICLES] = s.particles
                 p[THEME] = s.theme.name
                 p[AMOLED] = s.amoled
+                p[BLOCK_STYLE] = s.blockStyle.name
                 p[HIGHSCORE] = saved.highscore
                 if (saved.game == null) p.remove(GAME) else p[GAME] = GameCodec.encode(saved.game)
             }
@@ -75,6 +77,7 @@ class GameStore(private val dataStore: DataStore<Preferences>, scope: CoroutineS
         val PARTICLES = booleanPreferencesKey("particles")
         val THEME = stringPreferencesKey("theme")
         val AMOLED = booleanPreferencesKey("amoled")
+        val BLOCK_STYLE = stringPreferencesKey("block_style")
         val HIGHSCORE = longPreferencesKey("highscore")
         val GAME = stringPreferencesKey("game")
     }

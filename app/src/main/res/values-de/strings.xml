@@ -37,4 +37,10 @@
     <string name="board_description">Spielfeld, %1$d von 64 Feldern belegt</string>
     <string name="piece_description">Teil %1$d, %2$d mal %3$d Felder</string>
     <string name="piece_description_blocked">Teil %1$d, %2$d mal %3$d Felder, passt gerade nirgends</string>
+    <string name="block_style">Blockstil</string>
+    <string name="style_gem">3D</string>
+    <string name="style_flat">Flach</string>
+    <string name="style_glass">Glas</string>
+    <string name="style_pixel">Pixel</string>
+    <string name="style_round">Rund</string>
 </resources>

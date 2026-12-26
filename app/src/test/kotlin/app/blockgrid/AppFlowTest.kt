@@ -22,6 +22,7 @@ import app.blockgrid.core.GameState
 import app.blockgrid.core.PaletteSchedule
 import app.blockgrid.core.Piece
 import app.blockgrid.core.Shapes
+import app.blockgrid.data.BlockStyle
 import app.blockgrid.data.GameStore
 import app.blockgrid.data.Saved
 import app.blockgrid.data.Settings
@@ -253,9 +254,10 @@ class AppFlowTest {
         rule.onNodeWithTag("setting_Sound").performScrollTo().performClick()
         rule.onNodeWithTag("setting_AMOLED-Schwarz").performScrollTo().performClick()
         rule.onNodeWithText("Dunkel").performScrollTo().performClick()
+        rule.onNodeWithTag("style_GLASS").performScrollTo().performClick()
         frames(900)
         screenshot("settings_amoled")
-        val expected = Settings(fairPieces = false, sound = false, amoled = true, theme = ThemeMode.DARK)
+        val expected = Settings(fairPieces = false, sound = false, amoled = true, theme = ThemeMode.DARK, blockStyle = BlockStyle.GLASS)
         assertEquals(expected, viewModel.settings)
         waitFor { runBlocking { store.load() }.settings == expected }
         rule.onNodeWithContentDescription("Zurück").performClick()

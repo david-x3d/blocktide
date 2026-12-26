@@ -18,18 +18,21 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.drawText
 import app.blockgrid.core.Board
 import app.blockgrid.core.forEachCell
+import app.blockgrid.data.BlockStyle
 import app.blockgrid.ui.theme.GameLook
 import kotlin.math.sin
 
 /** Paints a [GameStage]. Uses the platform canvas directly, so a frame allocates next to nothing. */
 class GameRenderer(private val stage: GameStage) {
+    var style = BlockStyle.GEM
+
     private val sprite = Paint(Paint.FILTER_BITMAP_FLAG)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val dots = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val clip = Path()
 
-    private class Skin(val look: GameLook, val cell: Float, height: Float) {
-        val sprites = BlockSprites(look, cell)
+    private class Skin(val look: GameLook, val cell: Float, height: Float, val style: BlockStyle) {
+        val sprites = BlockSprites(look, cell, style)
         val background = LinearGradient(
             0f, 0f, 0f, height, look.backgroundTop.toArgb(), look.backgroundBottom.toArgb(), Shader.TileMode.CLAMP,
         )
@@ -43,10 +46,10 @@ class GameRenderer(private val stage: GameStage) {
     private var oldSkin: Skin? = null
 
     private fun skinFor(look: GameLook, l: GameLayout): Skin {
-        skin?.let { if (it.look == look && it.cell == l.cell) return it }
-        oldSkin?.let { if (it.look == look && it.cell == l.cell) return it }
+        skin?.let { if (it.look == look && it.cell == l.cell && it.style == style) return it }
+        oldSkin?.let { if (it.look == look && it.cell == l.cell && it.style == style) return it }
         oldSkin = skin
-        return Skin(look, l.cell, l.height).also { skin = it }
+        return Skin(look, l.cell, l.height, style).also { skin = it }
     }
 
     /** Background, board and resting blocks. */
@@ -79,7 +82,7 @@ class GameRenderer(private val stage: GameStage) {
         c.save()
         c.translate(stage.shakeX, stage.shakeY)
         val pad = minOf(10 * l.density, l.boardLeft)
-        val radius = l.cell * BlockSprites.RADIUS
+        val radius = l.cell * skin.sprites.radius
         fill.color = skin.frame
         c.drawRoundRect(
             l.boardLeft - pad, l.boardTop - pad, l.boardLeft + l.boardSize + pad, l.boardBottom + pad,

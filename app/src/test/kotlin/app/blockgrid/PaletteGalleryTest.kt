@@ -19,6 +19,7 @@ import app.blockgrid.core.GameState
 import app.blockgrid.core.PaletteSchedule
 import app.blockgrid.core.Piece
 import app.blockgrid.core.Shapes
+import app.blockgrid.data.BlockStyle
 import app.blockgrid.ui.game.GameLayout
 import app.blockgrid.ui.game.GameRenderer
 import app.blockgrid.ui.game.GameStage
@@ -46,11 +47,11 @@ class PaletteGalleryTest {
                 if (ch != '.') { bits = bits or Board.cellMask(r, c); colors = colors.painted(Board.cellMask(r, c), ch - '0') }
             }
         }
-        val pieces = listOf("##/#.", "###", "##/##").mapIndexed { i, p -> Piece(Shapes.all.single { it.toString() == p }, listOf(1, 3, 6)[i]) }
+        val pieces = listOf("##/#.", "##/##", "###/###/###").mapIndexed { i, p -> Piece(Shapes.all.single { it.toString() == p }, listOf(1, 3, 6)[i]) }
         return GameState(board = Board(bits), colors = colors, tray = pieces)
     }
 
-    private fun sheet(mode: GameLooks.Mode) {
+    private fun sheet(mode: GameLooks.Mode, style: BlockStyle = BlockStyle.GEM) {
         val scheme = if (mode == GameLooks.Mode.LIGHT) expressiveLightColorScheme() else darkColorScheme()
         rule.setContent {
             Column {
@@ -58,7 +59,7 @@ class PaletteGalleryTest {
                     for (col in 0 until 8) {
                         val look = GameLooks.resolve(row * 8 + col, scheme, mode)
                         val stage = GameStage().apply { reducedMotion = true }
-                        val renderer = GameRenderer(stage)
+                        val renderer = GameRenderer(stage).also { it.style = style }
                         androidx.compose.foundation.layout.Box(
                             Modifier.weight(1f).fillMaxSize().clipToBounds().drawBehind {
                                 if (stage.layout == null) {
@@ -78,9 +79,19 @@ class PaletteGalleryTest {
         val dir = System.getProperty("screenshots").orEmpty()
         if (dir.isEmpty()) return
         File(dir).mkdirs()
-        File(dir, "palettes_${mode.name.lowercase()}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val suffix = if (style == BlockStyle.GEM) "" else "_${style.name.lowercase()}"
+        File(dir, "palettes_${mode.name.lowercase()}$suffix.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun light() = sheet(GameLooks.Mode.LIGHT)
     @Test fun dark() = sheet(GameLooks.Mode.DARK)
+    @Test fun amoled() = sheet(GameLooks.Mode.AMOLED)
+    @Test fun `flat light`() = sheet(GameLooks.Mode.LIGHT, BlockStyle.FLAT)
+    @Test fun `flat dark`() = sheet(GameLooks.Mode.DARK, BlockStyle.FLAT)
+    @Test fun `glass light`() = sheet(GameLooks.Mode.LIGHT, BlockStyle.GLASS)
+    @Test fun `glass amoled`() = sheet(GameLooks.Mode.AMOLED, BlockStyle.GLASS)
+    @Test fun `pixel light`() = sheet(GameLooks.Mode.LIGHT, BlockStyle.PIXEL)
+    @Test fun `pixel dark`() = sheet(GameLooks.Mode.DARK, BlockStyle.PIXEL)
+    @Test fun `round light`() = sheet(GameLooks.Mode.LIGHT, BlockStyle.ROUND)
+    @Test fun `round amoled`() = sheet(GameLooks.Mode.AMOLED, BlockStyle.ROUND)
 }

@@ -99,6 +99,12 @@ fun SettingsScreen(settings: Settings, onChange: ((Settings) -> Settings) -> Uni
                 style = MaterialTheme.typography.titleMedium,
             )
             ThemePicker(settings.theme) { theme -> onChange { it.copy(theme = theme) } }
+            Text(
+                stringResource(R.string.block_style),
+                Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            BlockStylePicker(settings.blockStyle) { style -> onChange { it.copy(blockStyle = style) } }
             if (LocalReducedMotion.current) {
                 Text(
                     stringResource(R.string.reduced_motion),

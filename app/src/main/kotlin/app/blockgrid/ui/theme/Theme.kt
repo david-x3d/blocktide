@@ -23,10 +23,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import app.blockgrid.R
+import app.blockgrid.data.BlockStyle
 import app.blockgrid.data.Settings
 import app.blockgrid.data.ThemeMode
 
 val LocalLookMode = staticCompositionLocalOf { GameLooks.Mode.LIGHT }
+
+/** How blocks are drawn everywhere in the app. */
+val LocalBlockStyle = staticCompositionLocalOf { BlockStyle.GEM }
 
 /** True when the system asks for fewer animations. */
 val LocalReducedMotion = staticCompositionLocalOf { false }
@@ -72,7 +76,11 @@ fun AppTheme(settings: Settings, reducedMotion: Boolean, content: @Composable ()
     }
     val scheme = remember(base, mode) { if (mode == GameLooks.Mode.AMOLED) base.onBlack() else base }
 
-    CompositionLocalProvider(LocalLookMode provides mode, LocalReducedMotion provides reducedMotion) {
+    CompositionLocalProvider(
+        LocalLookMode provides mode,
+        LocalReducedMotion provides reducedMotion,
+        LocalBlockStyle provides settings.blockStyle,
+    ) {
         MaterialExpressiveTheme(
             colorScheme = scheme,
             motionScheme = if (reducedMotion) MotionScheme.standard() else MotionScheme.expressive(),

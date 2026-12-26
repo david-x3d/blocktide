@@ -39,4 +39,10 @@
     <string name="board_description" tools:ignore="PluralsCandidate">Board, %1$d of 64 cells filled</string>
     <string name="piece_description" tools:ignore="PluralsCandidate">Piece %1$d, %2$d by %3$d cells</string>
     <string name="piece_description_blocked" tools:ignore="PluralsCandidate">Piece %1$d, %2$d by %3$d cells, fits nowhere right now</string>
+    <string name="block_style">Block style</string>
+    <string name="style_gem">3D</string>
+    <string name="style_flat">Flat</string>
+    <string name="style_glass">Glass</string>
+    <string name="style_pixel">Pixel</string>
+    <string name="style_round">Round</string>
 </resources>

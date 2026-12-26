@@ -57,6 +57,7 @@ import app.blockgrid.ui.HighscoreBadge
 import app.blockgrid.ui.formatScore
 import app.blockgrid.ui.game.BlockSprites
 import app.blockgrid.ui.theme.GameLooks
+import app.blockgrid.ui.theme.LocalBlockStyle
 import app.blockgrid.ui.theme.LocalLookMode
 import app.blockgrid.ui.theme.LocalReducedMotion
 import kotlinx.coroutines.delay
@@ -179,6 +180,7 @@ private fun BigButton(text: String, icon: Int, onClick: () -> Unit) {
 @Composable
 private fun Emblem(size: Dp) {
     val look = GameLooks.resolve(0, MaterialTheme.colorScheme, LocalLookMode.current)
+    val style = LocalBlockStyle.current
     val reducedMotion = LocalReducedMotion.current
     val drops = remember { List(EMBLEM.size) { Animatable(if (reducedMotion) 1f else 0f) } }
     LaunchedEffect(Unit) {
@@ -194,7 +196,7 @@ private fun Emblem(size: Dp) {
         Box(
             Modifier.size(size * 0.56f).drawWithCache {
                 val cell = this.size.width / 4
-                val sprites = BlockSprites(look, cell)
+                val sprites = BlockSprites(look, cell, style)
                 val images = sprites.blocks.map { it.asImageBitmap() }
                 onDrawBehind {
                     EMBLEM.forEachIndexed { i, (color, cells) ->

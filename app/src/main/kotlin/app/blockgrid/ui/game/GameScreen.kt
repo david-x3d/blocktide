@@ -102,6 +102,7 @@ import app.blockgrid.ui.formatScore
 import app.blockgrid.ui.theme.GameLook
 import app.blockgrid.ui.theme.GameLooks
 import app.blockgrid.ui.theme.HeroFont
+import app.blockgrid.ui.theme.LocalBlockStyle
 import app.blockgrid.ui.theme.LocalLookMode
 import app.blockgrid.ui.theme.LocalReducedMotion
 import kotlin.math.max
@@ -126,6 +127,7 @@ fun GameScreen(
 
     stage.reducedMotion = reducedMotion
     stage.particlesEnabled = viewModel.settings.particles
+    renderer.style = LocalBlockStyle.current
 
     // A look that changes together with the palette rolls in as a wave, a theme change is instant.
     var shownPalette by remember { mutableIntStateOf(palette) }
