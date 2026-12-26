@@ -3,6 +3,7 @@ package app.blockgrid
 import android.graphics.Bitmap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
@@ -15,7 +16,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.ViewModelStore
 import app.blockgrid.core.Achievement
@@ -472,6 +475,24 @@ class AppFlowTest {
         frames(900)
         screenshot("game_small_high")
     }
+
+    private fun scoreFits(score: Long) {
+        launch(game = demo("#/#", score = score))
+        rule.onNodeWithTag("play").performClick()
+        frames(900)
+        screenshot("score_$score")
+        val results = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithTag("score").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        val result = results.single()
+        val width = result.multiParagraph.maxIntrinsicWidth
+        assertTrue("$score needs $width of ${layout.headerWidth} pixels", width <= layout.headerWidth)
+    }
+
+    @Test fun `scores with five digits fit`() = scoreFits(30000)
+
+    @Test fun `scores with six digits fit`() = scoreFits(888888)
+
+    @Test fun `scores with seven digits fit`() = scoreFits(8888888)
 
     @Test fun `beating the highscore celebrates`() {
         launch(highscore = 21_680, game = demo("#/#", "###", "#", combo = 7, palette = 5, score = 21_600))

@@ -51,6 +51,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -112,7 +113,6 @@ import app.blockgrid.ui.theme.HeroFont
 import app.blockgrid.ui.theme.LocalBlockStyle
 import app.blockgrid.ui.theme.LocalLookMode
 import app.blockgrid.ui.theme.LocalReducedMotion
-import kotlin.math.max
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -507,15 +507,24 @@ private fun Score(game: GameState, look: GameLook, content: Color, modifier: Mod
             )
         }
         val text = formatScore(shown)
+        val measurer = rememberTextMeasurer()
+        val style = LocalTextStyle.current.copy(fontFamily = HeroFont)
         val font: TextUnit = with(LocalDensity.current) {
-            minOf(height * 0.74f, maxWidth / max(3, text.length) * 1.45f).toSp()
+            // Digits and separators differ in width, so the text is measured. With only zeros, the widest
+            // digits, the size stays calm while the number counts up.
+            val wide = text.map { if (it.isDigit()) '0' else it }.joinToString("").padStart(3, '0')
+            val reference = 100.dp
+            val width = remember(wide, measurer, style) {
+                measurer.measure(wide, style.copy(fontSize = reference.toSp()), maxLines = 1, softWrap = false).size.width.toDp()
+            }
+            minOf(height * 0.74f, reference * (maxWidth * 0.94f / width)).toSp()
         }
         Text(
             text,
             color = if (active) look.onAccent else content,
             fontSize = font,
             lineHeight = font,
-            fontFamily = HeroFont,
+            style = style,
             maxLines = 1,
             softWrap = false,
             modifier = Modifier
