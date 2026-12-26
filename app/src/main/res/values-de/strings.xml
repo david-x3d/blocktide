@@ -43,4 +43,5 @@
     <string name="style_glass">Glas</string>
     <string name="style_pixel">Pixel</string>
     <string name="style_round">Rund</string>
+    <string name="undo">Letzten Zug zurücknehmen</string>
 </resources>

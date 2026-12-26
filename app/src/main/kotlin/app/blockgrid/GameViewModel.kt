@@ -34,9 +34,21 @@ class GameViewModel(
     var highscore by mutableLongStateOf(0L)
         private set
 
+    /** A game together with what is needed to take back its last move. */
+    private class Run(
+        val game: GameState,
+        /** One move earlier, or `null` if there is nothing to take back. */
+        val before: GameState? = null,
+        /** The last set dealt, so that the next one brings something new. */
+        val dealt: List<Shape> = emptyList(),
+        val dealtBefore: List<Shape> = emptyList(),
+    )
+
+    private var run by mutableStateOf<Run?>(null)
+
     /** The current game; stays available after game over so the result can be shown. */
-    var game by mutableStateOf<GameState?>(null)
-        private set
+    val game: GameState? get() = run?.game
+    val canUndo: Boolean get() = run?.before != null
 
     val resumable: GameState? get() = game?.takeIf { !it.isGameOver && it.moves > 0 }
 
@@ -45,32 +57,43 @@ class GameViewModel(
             val saved = store.load()
             settings = saved.settings
             highscore = saved.highscore
-            game = saved.game
-            lastSet = saved.game?.tray.orEmpty().mapNotNull { it?.shape }
+            run = saved.game?.let { Run(it, saved.before, it.shapes(), saved.before?.shapes().orEmpty()) }
             loaded = true
             refillTray()
         }
     }
 
-    /** The last set dealt, so that the next one brings something new. */
-    private var lastSet: List<Shape> = emptyList()
+    private fun GameState.shapes(): List<Shape> = tray.mapNotNull { it?.shape }
 
     fun newGame() {
-        lastSet = emptyList()
-        game = GameState(bestAtStart = highscore, seed = random.nextInt())
+        run = Run(GameState(bestAtStart = highscore, seed = random.nextInt()))
         refillTray()
         persist()
     }
 
     /** Applies a move right away. New pieces, if needed, arrive a moment later from [compute]. */
     fun place(slot: Int, row: Int, col: Int): MoveResult? {
-        val current = game ?: return null
-        val result = GameRules.place(current, slot, row, col) ?: return null
-        game = result.after
+        val current = run ?: return null
+        val result = GameRules.place(current.game, slot, row, col) ?: return null
+        run = Run(result.after, current.game.takeUnless { it.undoUsed }, current.dealt, current.dealt)
         highscore = maxOf(highscore, result.after.score)
         refillTray()
         persist()
         return result
+    }
+
+    /**
+     * Takes back the last move, once per game. A set dealt since then goes back too, even if it is
+     * still being computed, and so does a highscore this move has set.
+     */
+    fun undo(): Boolean {
+        val current = run ?: return false
+        val before = current.before ?: return false
+        val restored = GameRules.undo(before, current.game) ?: return false
+        if (highscore <= current.game.score) highscore = maxOf(before.bestAtStart, before.score)
+        run = Run(restored, dealt = current.dealtBefore)
+        persist()
+        return true
     }
 
     fun updateSettings(change: (Settings) -> Settings) {
@@ -79,20 +102,22 @@ class GameViewModel(
     }
 
     private fun refillTray() {
-        val current = game?.takeIf { it.needsTray } ?: return
+        val current = run?.takeIf { it.game.needsTray } ?: return
         val generator = PieceGenerator.of(settings.fairPieces)
         viewModelScope.launch {
-            val context = DealContext(current.score, current.moves, lastSet)
-            val pieces = withContext(compute) { generator.next(current.board, random, context) }
-            if (game === current) {
-                lastSet = pieces.map { it.shape }
-                game = current.withTray(pieces)
+            val game = current.game
+            val context = DealContext(game.score, game.moves, current.dealt)
+            val pieces = withContext(compute) { generator.next(game.board, random, context) }
+            // A new game or an undo in the meantime makes these pieces obsolete.
+            if (run === current) {
+                run = Run(game.withTray(pieces), current.before, pieces.map { it.shape }, current.dealtBefore)
                 persist()
             }
         }
     }
 
     private fun persist() {
-        store.save(Saved(settings, highscore, game?.takeUnless { it.isGameOver }))
+        val running = run?.takeUnless { it.game.isGameOver }
+        store.save(Saved(settings, highscore, running?.game, running?.before))
     }
 }

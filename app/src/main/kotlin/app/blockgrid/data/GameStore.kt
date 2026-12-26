@@ -1,6 +1,7 @@
 package app.blockgrid.data
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -8,6 +9,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.blockgrid.core.GameCodec
+import app.blockgrid.core.GameRules
 import app.blockgrid.core.GameState
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -17,7 +19,13 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-data class Saved(val settings: Settings, val highscore: Long, val game: GameState?)
+data class Saved(
+    val settings: Settings,
+    val highscore: Long,
+    val game: GameState?,
+    /** [game] one move earlier, as long as that move can be taken back. */
+    val before: GameState? = null,
+)
 
 /**
  * Everything the app remembers. Writes run in [scope], which outlives any screen, and always store
@@ -44,7 +52,9 @@ class GameStore(private val dataStore: DataStore<Preferences>, scope: CoroutineS
             amoled = p[AMOLED] ?: defaults.amoled,
             blockStyle = BlockStyle.entries.find { it.name == p[BLOCK_STYLE] } ?: defaults.blockStyle,
         )
-        return Saved(settings, (p[HIGHSCORE] ?: 0L).coerceAtLeast(0L), p[GAME]?.let(GameCodec::decode))
+        val game = p[GAME]?.let(GameCodec::decode)
+        val before = p[BEFORE]?.let(GameCodec::decode)?.takeIf { game != null && GameRules.undo(it, game) != null }
+        return Saved(settings, (p[HIGHSCORE] ?: 0L).coerceAtLeast(0L), game, before)
     }
 
     fun save(saved: Saved) {
@@ -63,11 +73,16 @@ class GameStore(private val dataStore: DataStore<Preferences>, scope: CoroutineS
                 p[AMOLED] = s.amoled
                 p[BLOCK_STYLE] = s.blockStyle.name
                 p[HIGHSCORE] = saved.highscore
-                if (saved.game == null) p.remove(GAME) else p[GAME] = GameCodec.encode(saved.game)
+                p.putGame(GAME, saved.game)
+                p.putGame(BEFORE, saved.before)
             }
         } catch (_: IOException) {
             // For example a full disk: the game goes on, and the next move tries again.
         }
+    }
+
+    private fun MutablePreferences.putGame(key: Preferences.Key<String>, game: GameState?) {
+        if (game == null) remove(key) else set(key, GameCodec.encode(game))
     }
 
     private companion object {
@@ -80,5 +95,6 @@ class GameStore(private val dataStore: DataStore<Preferences>, scope: CoroutineS
         val BLOCK_STYLE = stringPreferencesKey("block_style")
         val HIGHSCORE = longPreferencesKey("highscore")
         val GAME = stringPreferencesKey("game")
+        val BEFORE = stringPreferencesKey("game_before")
     }
 }

@@ -46,6 +46,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -140,9 +141,12 @@ fun GameScreen(
 
     var record by remember { mutableStateOf(false) }
     val over = game.isGameOver
-    val finishedBefore = remember { over }
+    var finishedBefore by remember { mutableStateOf(over) }
     LaunchedEffect(over) {
-        if (!over) return@LaunchedEffect
+        if (!over) {
+            finishedBefore = false
+            return@LaunchedEffect
+        }
         stage.startFill()
         if (finishedBefore && stage.fillTime == 0f) {
             // Coming back to a finished game, for example from the settings: show the result at once.
@@ -207,6 +211,14 @@ fun GameScreen(
         if (result.isNewRecord) record = true
     }
 
+    fun undo() {
+        stage.rewind()
+        record = false
+        if (!viewModel.undo()) return
+        sounds.pickup()
+        haptics.snap()
+    }
+
     if (record) {
         LaunchedEffect(Unit) {
             delay(250)
@@ -242,7 +254,7 @@ fun GameScreen(
                 .semantics { contentDescription = boardText }
                 .drawBehind { with(renderer) { drawBoard() } },
         )
-        Header(viewModel, game, look, layout, onHome, onSettings)
+        Header(viewModel, game, look, layout, ::undo, onHome, onSettings)
         Box(
             Modifier
                 .fillMaxSize()
@@ -291,6 +303,7 @@ fun GameScreen(
             visible = over && stage.fillDone,
             game = game,
             highscore = viewModel.highscore,
+            onUndo = if (viewModel.canUndo) ::undo else null,
             onAgain = {
                 record = false
                 stage.reset()
@@ -340,6 +353,7 @@ private fun Header(
     game: GameState,
     look: GameLook,
     layout: GameLayout,
+    onUndo: () -> Unit,
     onHome: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -353,9 +367,16 @@ private fun Header(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val best = viewModel.highscore
-            HighscoreBadge(best, progress = if (best == 0L) 0f else (game.score.toDouble() / best).toFloat())
+            val narrow = layout.headerWidth < 330 * layout.density
+            HighscoreBadge(
+                best, progress = if (best == 0L) 0f else (game.score.toDouble() / best).toFloat(),
+                height = if (narrow) 32.dp else 40.dp,
+            )
             Spacer(Modifier.weight(1f))
-            val colors = IconButtonDefaults.iconButtonColors(contentColor = content)
+            val colors = IconButtonDefaults.iconButtonColors(contentColor = content, disabledContentColor = content.copy(alpha = 0.3f))
+            IconButton(onUndo, enabled = viewModel.canUndo, shapes = IconButtonDefaults.shapes(), colors = colors, modifier = Modifier.testTag("undo")) {
+                Icon(painterResource(R.drawable.ic_undo), stringResource(R.string.undo))
+            }
             IconButton(onHome, shapes = IconButtonDefaults.shapes(), colors = colors) {
                 Icon(painterResource(R.drawable.ic_home), stringResource(R.string.home))
             }
@@ -481,7 +502,14 @@ private fun RecordBanner(visible: Boolean, layout: GameLayout) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Result(visible: Boolean, game: GameState, highscore: Long, onAgain: () -> Unit, onHome: () -> Unit) {
+private fun Result(
+    visible: Boolean,
+    game: GameState,
+    highscore: Long,
+    onUndo: (() -> Unit)?,
+    onAgain: () -> Unit,
+    onHome: () -> Unit,
+) {
     val motion = MaterialTheme.motionScheme
     AnimatedVisibility(
         visible,
@@ -532,6 +560,19 @@ private fun Result(visible: Boolean, game: GameState, highscore: Long, onAgain: 
                         Icon(painterResource(R.drawable.ic_replay), null, Modifier.size(ButtonDefaults.iconSizeFor(height)))
                         Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
                         Text(stringResource(R.string.again), style = ButtonDefaults.textStyleFor(height), maxLines = 1)
+                    }
+                    if (onUndo != null) {
+                        val medium = ButtonDefaults.MediumContainerHeight
+                        FilledTonalButton(
+                            onUndo,
+                            shapes = ButtonDefaults.shapesFor(medium),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = medium).testTag("undo_end"),
+                            contentPadding = ButtonDefaults.contentPaddingFor(medium),
+                        ) {
+                            Icon(painterResource(R.drawable.ic_undo), null, Modifier.size(ButtonDefaults.iconSizeFor(medium)))
+                            Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(medium)))
+                            Text(stringResource(R.string.undo), style = ButtonDefaults.textStyleFor(medium), maxLines = 1)
+                        }
                     }
                     TextButton(onHome, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.home)) }
                 }

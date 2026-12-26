@@ -32,6 +32,13 @@ object GameRules {
 
     fun linePoints(lines: Int, combo: Int): Long = POINTS_PER_LINE * lines * lines * combo
 
+    /**
+     * The state to return to when the move from [before] to [after] is taken back, or `null` if that
+     * is not possible. Everything comes back as it was, except that the one undo is now used up.
+     */
+    fun undo(before: GameState, after: GameState): GameState? =
+        if (after.undoUsed || before.undoUsed || before.moves + 1 != after.moves) null else before.copy(undoUsed = true)
+
     /** Places the piece in [slot] at ([row], [col]), or returns `null` if that is not allowed. */
     fun place(state: GameState, slot: Int, row: Int, col: Int): MoveResult? {
         val piece = state.tray.getOrNull(slot) ?: return null

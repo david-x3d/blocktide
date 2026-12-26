@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -221,6 +222,54 @@ class AppFlowTest {
         val piece = viewModel.game!!.tray[1]!!
         play(1, 0, 0)
         assertEquals(piece.shape.cellCount.toLong(), viewModel.game!!.score)
+    }
+
+    @Test fun `undo takes back a clear, once, and the choice survives a restart`() {
+        launch(highscore = 21_680, game = demo("#/#", "###", "##/##", combo = 3, palette = 1))
+        rule.onNodeWithTag("play").performClick()
+        frames(900)
+        rule.onNodeWithTag("undo").assertIsNotEnabled()
+        val before = viewModel.game!!
+        play(0, 6, 7)
+        frames(200)
+        assertEquals(4, viewModel.game!!.combo)
+        waitFor { runBlocking { store.load() }.before == before }
+        rule.onNodeWithTag("undo").performClick()
+        frames(900)
+        screenshot("undone")
+        assertEquals(before.copy(undoUsed = true), viewModel.game)
+        rule.onNodeWithTag("score").assertTextEquals("4.484")
+        rule.onNodeWithTag("undo").assertIsNotEnabled()
+        waitFor { runBlocking { store.load() }.let { it.game == viewModel.game && it.before == null } }
+        play(0, 6, 7)
+        frames(200)
+        assertEquals("the piece is back in the tray and works", 4, viewModel.game!!.combo)
+        rule.onNodeWithTag("undo").assertIsNotEnabled()
+    }
+
+    @Test fun `the move that ended the game can be taken back`() {
+        val (bits, colors) = board(
+            "1.1.1.1.", ".2.2.2.2", "3.3.3.3.", ".4.4.4.4", "5.5.5.5.", ".6.6.6.6", "0.0.0.0.", ".1.1.1.1",
+        )
+        launch(highscore = 500, game = GameState(
+            board = bits, colors = colors, score = 500, moves = 20, lines = 4, bestCombo = 2, bestAtStart = 500,
+            nextPaletteAt = 6_000, tray = listOf(Piece(shape("#"), 0), Piece(shape("##"), 1), Piece(shape("##"), 2)),
+        ))
+        rule.onNodeWithTag("play").performClick()
+        frames(900)
+        play(0, 0, 1)
+        assertEquals(501, viewModel.highscore)
+        frames(3_500)
+        rule.onNodeWithTag("undo_end").performScrollTo().performClick()
+        frames(900)
+        rule.onNodeWithTag("result").assertDoesNotExist()
+        assertFalse(viewModel.game!!.isGameOver)
+        assertEquals("the record of that move is gone too", 500, viewModel.highscore)
+        waitFor { runBlocking { store.load() }.let { it.game == viewModel.game && it.highscore == 500L } }
+        play(0, 0, 1)
+        frames(3_500)
+        rule.onNodeWithTag("result").assertIsDisplayed()
+        rule.onNodeWithTag("undo_end").assertDoesNotExist()
     }
 
     @Test fun `beating the highscore celebrates`() {

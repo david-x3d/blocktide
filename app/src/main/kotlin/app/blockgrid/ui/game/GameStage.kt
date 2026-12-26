@@ -243,13 +243,20 @@ class GameStage {
 
     /** Drops every running effect, for a fresh game. */
     fun reset() {
+        slots.forEach { it.piece = null }
+        rewind()
+    }
+
+    /** Stops everything the last move has set in motion, so that taking it back looks clean. */
+    fun rewind() {
         cancelDrag()
         settling.forEach { it.mask = 0L }
         flyers.forEach { it.active = false }
         texts.forEach { it.layout = null }
         particles.clear()
-        slots.forEach { it.piece = null }
         shakePower = 0f
+        shakeX = 0f
+        shakeY = 0f
         fireworks = 0f
         fillTime = -1f
         fillDone = false

@@ -45,4 +45,5 @@
     <string name="style_glass">Glass</string>
     <string name="style_pixel">Pixel</string>
     <string name="style_round">Round</string>
+    <string name="undo">Undo last move</string>
 </resources>

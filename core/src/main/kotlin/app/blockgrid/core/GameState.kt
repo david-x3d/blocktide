@@ -18,6 +18,8 @@ data class GameState(
     val seed: Int = 0,
     val paletteStep: Int = 0,
     val nextPaletteAt: Long = PaletteSchedule.gap(seed, 0).toLong(),
+    /** Each game allows taking back one move. */
+    val undoUsed: Boolean = false,
 ) {
     init {
         require(tray.size == TRAY_SIZE)

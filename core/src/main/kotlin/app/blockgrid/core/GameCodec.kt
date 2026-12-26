@@ -2,7 +2,12 @@ package app.blockgrid.core
 
 /** Compact, versioned text format for saved games. */
 object GameCodec {
-    private const val VERSION = "1"
+    private const val VERSION = "2"
+
+    /** Up to app version 1.0.4: the same without the last field. */
+    private const val VERSION_1 = "1"
+    private const val FIELDS_1 = 16
+    private const val FIELDS = 17
     private const val SEPARATOR = ';'
 
     fun encode(state: GameState): String = listOf(
@@ -11,6 +16,7 @@ object GameCodec {
         state.tray.joinToString(",") { p -> p?.let { "${it.shape.id}:${it.color}" } ?: "-" },
         state.score, state.combo, state.idleMoves, state.moves, state.lines, state.bestCombo,
         state.bestAtStart, state.seed, state.paletteStep, state.nextPaletteAt,
+        if (state.undoUsed) 1 else 0,
     ).joinToString(SEPARATOR.toString())
 
     /** Returns `null` for anything that is not a complete, consistent saved game. */
@@ -21,7 +27,9 @@ object GameCodec {
     }
 
     private fun parse(f: List<String>): GameState? {
-        if (f.size != 16 || f[0] != VERSION) return null
+        val current = f[0] == VERSION
+        if (!current && f[0] != VERSION_1) return null
+        if (f.size != if (current) FIELDS else FIELDS_1) return null
         val tray = f[5].split(',').map { slot ->
             if (slot == "-") return@map null
             val (id, color) = slot.split(':').also { require(it.size == 2) }
@@ -35,8 +43,14 @@ object GameCodec {
             moves = f[9].toInt(), lines = f[10].toInt(), bestCombo = f[11].toInt(),
             bestAtStart = f[12].toLong(), seed = f[13].toInt(),
             paletteStep = f[14].toInt(), nextPaletteAt = f[15].toLong(),
+            undoUsed = current && flag(f[16]),
         )
         return state.takeIf { it.isConsistent() }
+    }
+
+    private fun flag(text: String): Boolean {
+        require(text == "0" || text == "1")
+        return text == "1"
     }
 
     private fun GameState.isConsistent(): Boolean {

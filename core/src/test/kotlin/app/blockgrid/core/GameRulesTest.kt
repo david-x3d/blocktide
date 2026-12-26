@@ -148,4 +148,16 @@ class GameRulesTest {
         assertEquals(3 + 900L, result.points)
         assertEquals(Board.EMPTY, result.after.board)
     }
+
+    @Test fun `undo brings everything back, once per game`() {
+        val before = stateOf(rowNeedsOne, "#", "##", "#").copy(combo = 2, idleMoves = 1, bestCombo = 2, score = 6_990, nextPaletteAt = 7_000)
+        val after = before.play(0, 0, 7).after
+        assertEquals(1, after.paletteStep)
+        val undone = GameRules.undo(before, after)!!
+        assertEquals(before.copy(undoUsed = true), undone)
+        val again = undone.play(0, 0, 7).after
+        assertTrue(again.undoUsed)
+        assertNull(GameRules.undo(undone, again))
+        assertNull("only the last move", GameRules.undo(before, after.play(2, 5, 5).after))
+    }
 }

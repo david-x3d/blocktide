@@ -1,0 +1,157 @@
+package app.blockgrid
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import app.blockgrid.core.Board
+import app.blockgrid.core.GameState
+import app.blockgrid.core.Piece
+import app.blockgrid.core.Shapes
+import app.blockgrid.data.GameStore
+import app.blockgrid.data.Saved
+import app.blockgrid.data.Settings
+import java.io.File
+import kotlin.random.Random
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/** Saving, dealing and undo without any UI. New pieces only arrive when [deal] is called. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class GameViewModelTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    private val dataStore by lazy { PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "game.preferences_pb") } }
+    private val store by lazy { GameStore(dataStore, scope) }
+    private val dealer = StandardTestDispatcher()
+
+    @Before fun setUp() = Dispatchers.setMain(Dispatchers.Unconfined)
+
+    @After fun tearDown() {
+        scope.cancel()
+        Dispatchers.resetMain()
+    }
+
+    private fun waitFor(condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + 5_000
+        while (!condition()) {
+            check(System.currentTimeMillis() < end) { "timed out" }
+            Thread.sleep(5)
+        }
+    }
+
+    private fun load() = runBlocking { store.load() }
+    private fun deal() = dealer.scheduler.advanceUntilIdle()
+
+    /** Starts the app with what is currently stored. */
+    private fun start() = GameViewModel(store, Random(1), dealer).also { model -> waitFor { model.loaded } }
+
+    private fun start(saved: Saved): GameViewModel {
+        store.save(saved)
+        waitFor { load() == saved }
+        return start()
+    }
+
+    private fun piece(text: String, color: Int = 0) = Piece(Shapes.all.single { it.toString() == text }, color)
+
+    private fun state(vararg pieces: String?, board: Board = Board.EMPTY) = GameState(
+        board = board, tray = List(3) { i -> pieces.getOrNull(i)?.let { piece(it, i) } }, moves = 5, nextPaletteAt = 5_000,
+    )
+
+    @Test fun `data of version 1_0_4 loads unchanged`() {
+        runBlocking {
+            dataStore.edit {
+                it[longPreferencesKey("highscore")] = 21_680
+                it[stringPreferencesKey("game")] = "1;1027;1;1026;0;22:1,-,0:4;1284;2;1;17;9;3;5000;-77;1;11870"
+                it[booleanPreferencesKey("sound")] = false
+                it[stringPreferencesKey("theme")] = "DARK"
+            }
+        }
+        val model = start()
+        assertEquals(21_680, model.highscore)
+        assertEquals(1284, model.resumable!!.score)
+        assertEquals(Settings(sound = false, theme = app.blockgrid.data.ThemeMode.DARK), model.settings)
+        assertFalse(model.canUndo)
+        model.place(2, 7, 7)
+        assertTrue(model.canUndo)
+        waitFor { load().game == model.game }
+    }
+
+    @Test fun `undo after new pieces were dealt brings back the old tray`() {
+        val before = state("##")
+        val model = start(Saved(Settings(), 100, before))
+        model.place(0, 0, 0)
+        deal()
+        assertEquals(3, model.game!!.tray.count { it != null })
+        assertTrue(model.undo())
+        assertEquals(before.copy(undoUsed = true), model.game)
+        assertFalse(model.undo())
+    }
+
+    @Test fun `undo while new pieces are still being computed discards them`() {
+        val before = state("##")
+        val model = start(Saved(Settings(), 100, before))
+        model.place(0, 0, 0)
+        assertTrue(model.game!!.needsTray)
+        assertTrue(model.undo())
+        deal()
+        assertEquals(before.copy(undoUsed = true), model.game)
+        model.place(0, 3, 3)
+        deal()
+        assertFalse(model.game!!.needsTray)
+        assertFalse("used up for the rest of the game", model.canUndo)
+        model.newGame()
+        deal()
+        model.place(0, 0, 0)
+        assertTrue("a new game brings a new undo", model.canUndo)
+    }
+
+    @Test fun `undo and its use survive a restart`() {
+        val before = state("##", "#")
+        start(Saved(Settings(), 100, before)).place(0, 0, 0)
+        waitFor { load().before == before }
+        val second = start()
+        assertTrue(second.undo())
+        assertEquals(before.copy(undoUsed = true), second.game)
+        second.place(0, 0, 0)
+        waitFor { load().game == second.game }
+        assertFalse(start().canUndo)
+    }
+
+    @Test fun `undo takes back a highscore only if this move has set it`() {
+        val model = start(Saved(Settings(), 1_001, state("##", "#").copy(score = 1_000, bestAtStart = 800)))
+        model.place(0, 0, 0)
+        assertEquals(1_002, model.highscore)
+        model.undo()
+        assertEquals(1_000, model.highscore)
+
+        val other = start(Saved(Settings(), 5_000, state("##", "#").copy(score = 1_000, bestAtStart = 5_000)))
+        other.place(0, 0, 0)
+        other.undo()
+        assertEquals(5_000, other.highscore)
+    }
+
+    @Test fun `an unrelated earlier state is ignored`() {
+        store.save(Saved(Settings(), 0, state("##"), state("#").copy(moves = 2)))
+        waitFor { load().game != null }
+        assertNull(load().before)
+    }
+}
