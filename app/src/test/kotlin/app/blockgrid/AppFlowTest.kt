@@ -462,6 +462,21 @@ class AppFlowTest {
         screenshot("landscape_amoled")
     }
 
+    private fun homeFits(name: String) {
+        launch(settings = Settings(theme = ThemeMode.DARK), highscore = 35_257, game = demo("#/#", score = 14))
+        screenshot(name)
+        val screen = rule.onRoot().fetchSemanticsNode().size
+        for (tag in listOf("play", "zen", "achievements", "statistics")) {
+            val node = rule.onNodeWithTag(tag).fetchSemanticsNode()
+            val bottom = node.positionInRoot.y + node.size.height
+            assertTrue("$tag ends at $bottom of ${screen.height}", bottom <= screen.height)
+        }
+    }
+
+    @Test @Config(qualifiers = "de-w360dp-h730dp-xhdpi") fun `home fits without scrolling`() = homeFits("home_fits")
+
+    @Test @Config(qualifiers = "de-w360dp-h640dp-xhdpi") fun `home fits on short phones`() = homeFits("home_fits_short")
+
     @Test @Config(qualifiers = "en-w320dp-h533dp-hdpi")
     fun `home on small phones in English`() {
         launch(Saved(Settings(theme = ThemeMode.LIGHT), 1_234_567, demo("#/#", combo = 4, palette = 5).copy(zen = false), achievements = some()))

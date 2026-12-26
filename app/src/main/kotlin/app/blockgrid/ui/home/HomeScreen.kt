@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,15 +46,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
@@ -87,27 +91,28 @@ fun HomeScreen(
     var confirm by rememberSaveable { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
         val wide = maxWidth > maxHeight
+        val viewport = maxHeight
         val hero = if (wide) minOf(maxHeight * 0.48f, maxWidth * 0.4f) else minOf(maxWidth * 0.72f, maxHeight * 0.36f, 380.dp)
         val actions: @Composable () -> Unit = {
             Actions(highscore, resumable, onResume, onPlay = { if (resumable != null) confirm = true else onPlay() })
         }
         val tiles: @Composable () -> Unit = {
-            Row(Modifier.widthIn(max = 420.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.widthIn(max = 420.dp).fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Tile(
                     R.drawable.ic_zen, MaterialShapes.Flower, stringResource(R.string.zen),
                     zen?.let { formatScore(it.score) } ?: stringResource(R.string.zen_endless),
-                    MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary, Modifier.weight(1f).testTag("zen"), onZen,
+                    MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary, Modifier.weight(1f).fillMaxHeight().testTag("zen"), onZen,
                 )
                 Tile(
                     R.drawable.ic_achievements, MaterialShapes.Sunny, stringResource(R.string.achievements),
                     stringResource(R.string.achievement_progress, "$unlocked", "${Achievement.entries.size}"),
                     MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.onSecondary,
-                    Modifier.weight(1f).testTag("achievements"), onAchievements,
+                    Modifier.weight(1f).fillMaxHeight().testTag("achievements"), onAchievements,
                 )
                 Tile(
                     R.drawable.ic_statistics, MaterialShapes.Cookie4Sided, stringResource(R.string.statistics),
                     pluralStringResource(R.plurals.games, gamesPlayed, gamesPlayed),
-                    MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.weight(1f).testTag("statistics"), onStatistics,
+                    MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.weight(1f).fillMaxHeight().testTag("statistics"), onStatistics,
                 )
             }
         }
@@ -122,30 +127,28 @@ fun HomeScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Emblem(hero)
+                    Emblem(Modifier.size(hero))
                     tiles()
                 }
                 Box(Modifier.weight(1f).widthIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) { actions() }
             }
+            SettingsButton(onSettings, Modifier.align(Alignment.TopEnd))
         } else {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterVertically),
-            ) {
-                Emblem(hero)
-                Column(Modifier.widthIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    actions()
-                    tiles()
+            // Scrolls only on tiny screens or with very large text; the button then moves along.
+            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                FittingHero(
+                    viewport = viewport,
+                    largest = hero,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                    hero = { Emblem(Modifier) },
+                ) {
+                    Column(Modifier.widthIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        actions()
+                        tiles()
+                    }
                 }
+                SettingsButton(onSettings, Modifier.align(Alignment.TopEnd))
             }
-        }
-        FilledTonalIconButton(
-            onSettings,
-            shapes = IconButtonDefaults.shapes(),
-            modifier = Modifier.align(Alignment.TopEnd).padding(16.dp).size(IconButtonDefaults.mediumContainerSize()),
-        ) {
-            Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
         }
     }
     if (confirm && resumable != null) {
@@ -163,6 +166,40 @@ fun HomeScreen(
     }
 }
 
+/** Gives [hero] the height that [content] leaves free in [viewport], so that everything is visible at once. */
+@Composable
+private fun FittingHero(viewport: Dp, largest: Dp, modifier: Modifier, hero: @Composable () -> Unit, content: @Composable () -> Unit) {
+    Layout(contents = listOf(hero, content), modifier = modifier) { (heroes, contents), constraints ->
+        val margin = 16.dp.roundToPx()
+        val gap = 20.dp.roundToPx()
+        val below = contents.single().measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val free = viewport.roundToPx() - 2 * margin - gap - below.height
+        val side = minOf(free, largest.roundToPx(), constraints.maxWidth).coerceAtLeast(SMALLEST_HERO.roundToPx())
+        val above = heroes.single().measure(Constraints.fixed(side, side))
+        val used = side + gap + below.height
+        val height = maxOf(viewport.roundToPx(), used + 2 * margin)
+        layout(constraints.maxWidth, height) {
+            val top = (height - used) / 2
+            above.place((constraints.maxWidth - side) / 2, top)
+            below.place((constraints.maxWidth - below.width) / 2, top + side + gap)
+        }
+    }
+}
+
+private val SMALLEST_HERO = 72.dp
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SettingsButton(onClick: () -> Unit, modifier: Modifier) {
+    FilledTonalIconButton(
+        onClick,
+        shapes = IconButtonDefaults.shapes(),
+        modifier = modifier.padding(16.dp).size(IconButtonDefaults.mediumContainerSize()),
+    ) {
+        Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Actions(
@@ -174,7 +211,7 @@ private fun Actions(
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
             stringResource(R.string.app_name),
@@ -247,7 +284,7 @@ private fun BigButton(text: String, icon: Int, onClick: () -> Unit) {
 /** The app's own mark: interlocking pieces that drop into place one after the other. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Emblem(size: Dp) {
+private fun Emblem(modifier: Modifier) {
     val look = GameLooks.resolve(0, MaterialTheme.colorScheme, LocalLookMode.current)
     val style = LocalBlockStyle.current
     val reducedMotion = LocalReducedMotion.current
@@ -260,10 +297,10 @@ private fun Emblem(size: Dp) {
             }
         }
     }
-    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+    Box(modifier, contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primaryContainer, MaterialShapes.Cookie9Sided.toShape()))
         Box(
-            Modifier.size(size * 0.56f).drawWithCache {
+            Modifier.fillMaxSize(0.56f).drawWithCache {
                 val cell = this.size.width / 4
                 val sprites = BlockSprites(look, cell, style)
                 val images = sprites.blocks.map { it.asImageBitmap() }
