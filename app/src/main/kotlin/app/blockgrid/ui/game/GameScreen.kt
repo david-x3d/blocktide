@@ -314,7 +314,13 @@ private fun Tray(game: GameState, layout: GameLayout, touch: (Modifier) -> Modif
         ),
     ) {
         game.tray.forEachIndexed { i, piece ->
-            val text = piece?.let { stringResource(R.string.piece_description, i + 1, it.shape.cols, it.shape.rows) }
+            val text = piece?.let {
+                val fits = remember(game.board, it.shape) { game.board.fitsAnywhere(it.shape) }
+                stringResource(
+                    if (fits) R.string.piece_description else R.string.piece_description_blocked,
+                    i + 1, it.shape.cols, it.shape.rows,
+                )
+            }
             Spacer(
                 Modifier.weight(1f).fillMaxSize().then(
                     if (text != null) Modifier.semantics { contentDescription = text } else Modifier,

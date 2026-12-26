@@ -130,6 +130,20 @@ class GameStageTest {
         assertEquals(layout.trayCenterY, stage.centerY(0), 0.01f)
     }
 
+    @Test fun `pieces that fit nowhere are greyed out after every move and recover`() {
+        // Only the last two cells of row 0 are free, and closing them clears that row.
+        val board = Board((0xFFL shl 8).let { rows -> (1..7).fold(0x3FL) { all, r -> all or (rows shl (8 * (r - 1)) and Board.cellMask(r, r).inv()) } })
+        val start = state("##", "###", "#", board = board)
+        val stage = stage(start)
+        assertEquals(listOf(0f, 1f, 0f), stage.slots.map { it.dim.value })
+        val result = GameRules.place(start, 0, 0, 6)!!
+        stage.placed(result)
+        assertEquals("starts at once, before the next state arrives", 0f, stage.slots[1].dim.target)
+        stage.sync(result.after)
+        stage.settle()
+        assertEquals(0f, stage.slots[1].dim.value)
+    }
+
     @Test fun `next piece can be picked while blocks are still flying`() {
         val start = state("##", "###", board = rowNeedsTwo)
         val stage = stage(start)

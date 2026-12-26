@@ -38,4 +38,5 @@
     <string name="reduced_motion">Animations are reduced because your system asks for it.</string>
     <string name="board_description" tools:ignore="PluralsCandidate">Board, %1$d of 64 cells filled</string>
     <string name="piece_description" tools:ignore="PluralsCandidate">Piece %1$d, %2$d by %3$d cells</string>
+    <string name="piece_description_blocked" tools:ignore="PluralsCandidate">Piece %1$d, %2$d by %3$d cells, fits nowhere right now</string>
 </resources>

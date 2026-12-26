@@ -65,6 +65,20 @@ class GameLookTest {
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 
+    @Test fun `greyed out pieces stay visible and differ from playable ones in every palette`() {
+        val problems = mutableListOf<String>()
+        for (mode in Mode.entries) for (i in 0 until PaletteSchedule.COUNT) {
+            val look = GameLooks.resolve(i, if (mode == Mode.LIGHT) expressiveLightColorScheme() else darkColorScheme(), mode)
+            for (bg in listOf(look.backgroundTop, look.backgroundBottom)) {
+                val d = Oklch.distance(look.muted, bg)
+                if (d < 0.12f) problems += "$i $mode muted/background %.3f".format(d)
+            }
+            val d = look.blocks.minOf { Oklch.distance(look.muted, it) }
+            if (d < 0.08f) problems += "$i $mode muted/block %.3f".format(d)
+        }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
     @Test fun `rotation offers colorful and single color palettes that all differ`() {
         val looks = (1 until PaletteSchedule.COUNT).map { GameLooks.resolve(it, expressiveLightColorScheme(), Mode.LIGHT) }
         assertEquals(looks.size, looks.map { it.backgroundTop to it.blocks }.toSet().size)

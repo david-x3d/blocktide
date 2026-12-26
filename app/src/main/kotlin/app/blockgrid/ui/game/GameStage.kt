@@ -39,6 +39,8 @@ class GameStage {
         internal val scale = Spring(stiffness = 520f, damping = 0.55f)
         internal val appear = Spring(stiffness = 380f, damping = 0.58f)
         internal var delay = 0f
+        /** 1 while the piece fits nowhere on the board, 0 while it does, in between when that changes. */
+        internal val dim = Spring(stiffness = 160f, damping = 1f)
         var held = false
             internal set
     }
@@ -214,18 +216,29 @@ class GameStage {
             slot.x.snapTo(0f)
             slot.y.snapTo(0f)
             slot.scale.snapTo(layout?.trayScale ?: 0.5f)
+            slot.dim.snapTo(if (piece == null || board.fitsAnywhere(piece.shape)) 0f else 1f)
             if (piece != null) {
                 slot.appear.snapTo(if (reducedMotion) 1f else 0f)
                 slot.appear.target = 1f
                 slot.delay = 0.05f * fresh++
             }
         }
+        dimBlocked()
         if (heldSlot < 0) clearPreview()
         if (!state.isGameOver) {
             fillTime = -1f
             fillDone = false
         }
         invalidate()
+    }
+
+    /** Greys out the pieces that currently have no place on the board. */
+    private fun dimBlocked() {
+        for (slot in slots) {
+            val shape = slot.piece?.shape ?: continue
+            slot.dim.target = if (board.fitsAnywhere(shape)) 0f else 1f
+            if (reducedMotion) slot.dim.snapTo(slot.dim.target)
+        }
     }
 
     /** Drops every running effect, for a fresh game. */
@@ -348,6 +361,7 @@ class GameStage {
 
         board = result.after.board
         colors = result.after.colors
+        dimBlocked()
         waveX = targetX
         waveY = targetY
 
@@ -472,7 +486,7 @@ class GameStage {
         get() = previousLook != null || shakePower > 0f || fireworks > 0f || particles.count > 0 ||
             (fillTime >= 0f && !fillDone) || (previewLines != 0L && !reducedMotion) ||
             settling.any { it.active } || flyers.any { it.active } || texts.any { it.layout != null } ||
-            slots.any { it.piece != null && !(it.x.resting && it.y.resting && it.scale.resting && it.appear.resting) }
+            slots.any { it.piece != null && !(it.x.resting && it.y.resting && it.scale.resting && it.appear.resting && it.dim.resting) }
 
     fun step(dt: Float) {
         val l = layout ?: return
@@ -486,6 +500,7 @@ class GameStage {
             slot.x.step(dt, 0.2f)
             slot.y.step(dt, 0.2f)
             slot.scale.step(dt)
+            slot.dim.step(dt)
         }
         for (s in settling) {
             if (!s.active) continue

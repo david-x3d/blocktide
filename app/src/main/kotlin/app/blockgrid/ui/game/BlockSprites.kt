@@ -17,6 +17,7 @@ import app.blockgrid.ui.theme.Oklch
 class BlockSprites(look: GameLook, cell: Float) {
     val size = cell.toInt().coerceAtLeast(8)
     val blocks: List<Bitmap> = look.blocks.toSet().associateWith(::block).let { made -> look.blocks.map(made::getValue) }
+    val muted: Bitmap = block(look.muted)
     val white: Bitmap = plain(Color.White)
     val shadow: Bitmap = plain(Color.Black)
 

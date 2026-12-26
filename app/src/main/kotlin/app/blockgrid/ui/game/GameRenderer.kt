@@ -197,14 +197,17 @@ class GameRenderer(private val stage: GameStage) {
         val top = stage.centerY(index) - shape.rows * step / 2
         val lift = ((slot.scale.value - l.trayScale) / (1f - l.trayScale)).coerceIn(0f, 1f)
         val drop = l.density * (2.5f + 9f * lift)
+        val dim = slot.dim.value.coerceIn(0f, 1f)
         for (pass in 0..1) {
             shape.mask.forEachCell { i ->
                 val x = left + (i % 8 + 0.5f) * step
                 val y = top + (i / 8 + 0.5f) * step
                 if (pass == 0) {
-                    draw(c, skin.sprites, skin.sprites.shadow, l.cell, x + drop * 0.35f, y + drop, size, 0.22f)
+                    draw(c, skin.sprites, skin.sprites.shadow, l.cell, x + drop * 0.35f, y + drop, size, 0.22f * (1f - dim))
                 } else {
-                    draw(c, skin.sprites, skin.sprites.blocks[piece.color], l.cell, x, y, size)
+                    // Opaque underneath, so the shadow never shines through while the color changes.
+                    if (dim > 0f) draw(c, skin.sprites, skin.sprites.muted, l.cell, x, y, size)
+                    if (dim < 1f) draw(c, skin.sprites, skin.sprites.blocks[piece.color], l.cell, x, y, size, 1f - dim)
                 }
             }
         }
