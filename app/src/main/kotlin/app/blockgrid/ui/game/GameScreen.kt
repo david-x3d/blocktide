@@ -66,6 +66,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -95,12 +96,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.blockgrid.GameViewModel
 import app.blockgrid.R
+import app.blockgrid.core.Achievement
 import app.blockgrid.core.GameState
 import app.blockgrid.feedback.Haptics
 import app.blockgrid.feedback.SoundPlayer
 import app.blockgrid.ui.HighscoreBadge
 import app.blockgrid.ui.SystemBarIcons
 import app.blockgrid.ui.ZenBadge
+import app.blockgrid.ui.achievements.UnlockToast
 import app.blockgrid.ui.animateCount
 import app.blockgrid.ui.formatScore
 import app.blockgrid.ui.theme.GameLook
@@ -111,6 +114,8 @@ import app.blockgrid.ui.theme.LocalLookMode
 import app.blockgrid.ui.theme.LocalReducedMotion
 import kotlin.math.max
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
 fun GameScreen(
@@ -266,6 +271,24 @@ fun GameScreen(
         }
     }
 
+    // Unlocks wait their turn: first the combo text, then the record banner, then one after another.
+    var unlock by remember { mutableStateOf<Achievement?>(null) }
+    var unlockVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(viewModel) {
+        while (true) {
+            snapshotFlow { !record && viewModel.freshUnlocks.isNotEmpty() }.first { it }
+            delay(900)
+            if (record) continue
+            unlock = viewModel.freshUnlocks.removeAt(0)
+            unlockVisible = true
+            sounds.unlock()
+            haptics.celebrate()
+            withTimeoutOrNull(2_800) { snapshotFlow { unlockVisible }.first { !it } }
+            unlockVisible = false
+            delay(350)
+        }
+    }
+
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { stage.cancelDrag() }
 
     val currentDrop by rememberUpdatedState(::drop)
@@ -347,6 +370,14 @@ fun GameScreen(
             },
             onHome = onHome,
         )
+        // Above everything, but over the header only: the board and its texts stay free.
+        fun dp(px: Float): Dp = with(density) { px.toDp() }
+        Box(
+            Modifier.absoluteOffset(dp(layout.headerLeft), dp(layout.headerTop)).width(dp(layout.headerWidth)),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            UnlockToast(unlockVisible, unlock, onDismiss = { unlockVisible = false })
+        }
     }
 }
 

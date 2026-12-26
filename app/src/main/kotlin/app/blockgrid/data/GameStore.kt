@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.blockgrid.core.Achievements
 import app.blockgrid.core.GameCodec
 import app.blockgrid.core.GameRules
 import app.blockgrid.core.GameState
@@ -32,6 +33,7 @@ data class Saved(
     /** Whether the zen game is the one on screen. */
     val zenOpen: Boolean = false,
     val statistics: Statistics = Statistics(),
+    val achievements: Achievements = Achievements(),
 )
 
 /**
@@ -64,7 +66,7 @@ class GameStore(private val dataStore: DataStore<Preferences>, scope: CoroutineS
         return Saved(
             settings, (p[HIGHSCORE] ?: 0L).coerceAtLeast(0L),
             game, p.before(BEFORE, game), zen, p.before(ZEN_BEFORE, zen), p[ZEN_OPEN] ?: false,
-            p[STATISTICS]?.let(Statistics::decode) ?: Statistics(),
+            p[STATISTICS]?.let(Statistics::decode) ?: Statistics(), Achievements.decode(p[ACHIEVEMENTS].orEmpty()),
         )
     }
 
@@ -90,6 +92,7 @@ class GameStore(private val dataStore: DataStore<Preferences>, scope: CoroutineS
                 p.putGame(ZEN_BEFORE, saved.zenBefore)
                 p[ZEN_OPEN] = saved.zenOpen
                 p[STATISTICS] = saved.statistics.encode()
+                p[ACHIEVEMENTS] = saved.achievements.encode()
             }
         } catch (_: IOException) {
             // For example a full disk: the game goes on, and the next move tries again.
@@ -121,5 +124,6 @@ class GameStore(private val dataStore: DataStore<Preferences>, scope: CoroutineS
         val ZEN_BEFORE = stringPreferencesKey("zen_game_before")
         val ZEN_OPEN = booleanPreferencesKey("zen_open")
         val STATISTICS = stringPreferencesKey("statistics")
+        val ACHIEVEMENTS = stringPreferencesKey("achievements")
     }
 }

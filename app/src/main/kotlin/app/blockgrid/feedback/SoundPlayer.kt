@@ -36,6 +36,8 @@ class SoundPlayer(private val context: Context) {
     fun place() = play(R.raw.place)
     fun invalid() = play(R.raw.invalid)
     fun highscore() = play(R.raw.highscore, priority = 3)
+    /** The shimmer of a combo, but lower and on its own. */
+    fun unlock() = play(R.raw.combo, volume = 0.9f, priority = 3, rate = 0.84f)
     fun gameOver() = play(R.raw.game_over, priority = 3)
 
     /** Climbs one recorded step per combo and keeps rising in pitch beyond the last one. */

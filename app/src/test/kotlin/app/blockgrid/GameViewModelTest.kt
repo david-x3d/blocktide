@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.blockgrid.core.Achievement
 import app.blockgrid.core.Board
 import app.blockgrid.core.GameState
 import app.blockgrid.core.Piece
@@ -91,6 +92,8 @@ class GameViewModelTest {
         assertEquals(1284, model.resumable!!.score)
         assertEquals(Settings(sound = false, theme = app.blockgrid.data.ThemeMode.DARK), model.settings)
         assertFalse(model.canUndo)
+        assertTrue("the old highscore counts", model.achievements.isUnlocked(Achievement.SCORE_10K))
+        assertTrue("but silently", model.freshUnlocks.isEmpty())
         model.place(2, 7, 7)
         assertTrue(model.canUndo)
         waitFor { load().game == model.game }
@@ -214,6 +217,19 @@ class GameViewModelTest {
         model.place(0, 0, 0)
         model.newZenGame()
         assertEquals("zen stays out of it", 1, model.statistics.games)
+    }
+
+    @Test fun `an unlock is reported once, even if the move is taken back and repeated`() {
+        val model = start(Saved(Settings(), 9_000, state("#", "##", board = Board(0x7FL))))
+        model.place(0, 0, 7)
+        assertEquals(listOf(Achievement.FIRST_LINE, Achievement.CLEAN_BOARD), model.freshUnlocks.toList())
+        model.freshUnlocks.clear()
+        model.undo()
+        assertTrue(model.achievements.isUnlocked(Achievement.FIRST_LINE))
+        model.place(0, 0, 7)
+        assertTrue(model.freshUnlocks.isEmpty())
+        assertEquals("the line counts once", 1, model.achievements.progress(Achievement.LINES_500))
+        waitFor { load().achievements == model.achievements }
     }
 
     @Test fun `an unrelated earlier state is ignored`() {

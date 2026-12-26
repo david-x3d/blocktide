@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -17,6 +18,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.ViewModelStore
+import app.blockgrid.core.Achievement
+import app.blockgrid.core.Achievements
 import app.blockgrid.core.Board
 import app.blockgrid.core.CellColors
 import app.blockgrid.core.GameState
@@ -376,6 +379,98 @@ class AppFlowTest {
         rule.mainClock.autoAdvance = false
         frames(300)
         screenshot("statistics_landscape_chart")
+    }
+
+    @Test fun `achievements are celebrated once, after the combo text`() {
+        launch(highscore = 21_680, game = demo("#/#", "###", "##/##", combo = 4, palette = 1))
+        rule.onNodeWithTag("play").performClick()
+        frames(900)
+        play(0, 6, 7)
+        frames(500)
+        rule.onNodeWithTag("unlock").assertDoesNotExist()
+        frames(1_300)
+        rule.onNodeWithText("Elektrisiert").assertIsDisplayed()
+        screenshot("unlock")
+        frames(3_200)
+        rule.onNodeWithTag("unlock").assertDoesNotExist()
+        rule.onNodeWithTag("undo").performClick()
+        frames(900)
+        play(0, 6, 7)
+        frames(2_500)
+        rule.onNodeWithTag("unlock").assertDoesNotExist()
+        assertTrue(viewModel.achievements.isUnlocked(Achievement.COMBO_5))
+        waitFor { runBlocking { store.load() }.achievements == viewModel.achievements }
+    }
+
+    @Test fun `the record banner goes first`() {
+        launch(highscore = 21_680, game = demo("#/#", "###", "#", combo = 9, palette = 5, score = 21_600))
+        rule.onNodeWithTag("play").performClick()
+        frames(900)
+        play(0, 6, 7)
+        for (step in 1..24) {
+            frames(100)
+            rule.onNodeWithTag("unlock").assertDoesNotExist()
+        }
+        frames(2_000)
+        rule.onNodeWithText("Neuer Highscore!").assertDoesNotExist()
+        rule.onNodeWithText("Feuer und Flamme").assertIsDisplayed()
+        rule.onNodeWithTag("unlock").performClick()
+        frames(900)
+        rule.onNodeWithTag("unlock").assertDoesNotExist()
+    }
+
+    private fun some() = Achievements().raisedTo(
+        mapOf(
+            Achievement.FIRST_LINE to 1L, Achievement.CROSS to 1, Achievement.FOUR_LINES to 3, Achievement.COMBO_5 to 5,
+            Achievement.COMBO_10 to 7, Achievement.COLORS to 2, Achievement.LINES_500 to 312, Achievement.GAMES_25 to 11,
+        ),
+    )
+
+    @Test @Config(qualifiers = "de-w412dp-h1700dp-420dpi")
+    fun `achievements show badges and progress`() {
+        launch(Saved(Settings(theme = ThemeMode.LIGHT), 21_680, null, achievements = some()))
+        rule.onNodeWithTag("achievements").performScrollTo().performClick()
+        frames(900)
+        rule.onNodeWithTag("achievements_count").assertTextEquals("4 von 12 freigeschaltet")
+        rule.onNodeWithTag("achievement_COMBO_10").assertTextContains("7 / 10")
+        screenshot("achievements")
+    }
+
+    @Test @Config(qualifiers = "de-w412dp-h1700dp-420dpi")
+    fun `all achievements unlocked`() {
+        val all = Achievements().raisedTo(Achievement.entries.associateWith { it.target.toLong() })
+        launch(Saved(Settings(theme = ThemeMode.DARK), 61_680, null, achievements = all))
+        rule.onNodeWithTag("achievements").performScrollTo().performClick()
+        frames(900)
+        screenshot("achievements_all")
+    }
+
+    @Test @Config(qualifiers = "en-w915dp-h412dp-420dpi")
+    fun `achievements in landscape and amoled`() {
+        launch(Saved(Settings(theme = ThemeMode.DARK, amoled = true), 21_680, demo("#/#", combo = 4, palette = 5), achievements = some()))
+        screenshot("home_landscape_amoled")
+        rule.onNodeWithTag("achievements").performClick()
+        frames(900)
+        screenshot("achievements_landscape")
+        rule.onNodeWithContentDescription("Back").performClick()
+        frames(900)
+        rule.onNodeWithTag("play").performClick()
+        frames(900)
+        screenshot("landscape_amoled")
+    }
+
+    @Test @Config(qualifiers = "en-w320dp-h533dp-hdpi")
+    fun `home on small phones in English`() {
+        launch(Saved(Settings(theme = ThemeMode.LIGHT), 1_234_567, demo("#/#", combo = 4, palette = 5).copy(zen = false), achievements = some()))
+        screenshot("home_small")
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithTag("achievements").performScrollTo().assertIsDisplayed()
+        screenshot("home_small_end")
+        rule.onNodeWithTag("play").performScrollTo()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithTag("play").performClick()
+        frames(900)
+        screenshot("game_small_high")
     }
 
     @Test fun `beating the highscore celebrates`() {

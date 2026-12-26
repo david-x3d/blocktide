@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import app.blockgrid.R
+import app.blockgrid.core.Achievement
 import app.blockgrid.core.GameState
 import app.blockgrid.ui.HighscoreBadge
 import app.blockgrid.ui.formatScore
@@ -73,11 +74,13 @@ import kotlinx.coroutines.launch
 fun HomeScreen(
     highscore: Long,
     gamesPlayed: Int,
+    unlocked: Int,
     resumable: GameState?,
     zen: GameState?,
     onPlay: () -> Unit,
     onResume: () -> Unit,
     onZen: () -> Unit,
+    onAchievements: () -> Unit,
     onStatistics: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -94,6 +97,12 @@ fun HomeScreen(
                     R.drawable.ic_zen, MaterialShapes.Flower, stringResource(R.string.zen),
                     zen?.let { formatScore(it.score) } ?: stringResource(R.string.zen_endless),
                     MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary, Modifier.weight(1f).testTag("zen"), onZen,
+                )
+                Tile(
+                    R.drawable.ic_achievements, MaterialShapes.Sunny, stringResource(R.string.achievements),
+                    stringResource(R.string.achievement_progress, "$unlocked", "${Achievement.entries.size}"),
+                    MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.onSecondary,
+                    Modifier.weight(1f).testTag("achievements"), onAchievements,
                 )
                 Tile(
                     R.drawable.ic_statistics, MaterialShapes.Cookie4Sided, stringResource(R.string.statistics),

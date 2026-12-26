@@ -14,9 +14,15 @@ Completely offline: no ads, no tracking, no internet permission.
 
 - Drag and drop with a live preview; lines that are about to clear light up first
 - 24 color palettes that change as you score, plus Dynamic Color, light, dark and AMOLED black
+- Five block styles: 3D, flat, glass, pixel and round
+- Pieces that currently fit nowhere turn grey
+- Undo for the last move, once per game, even if that move ended it
+- Zen mode: a separate, endless game that makes room instead of ending
+- Twelve achievements, each with its own badge
+- Statistics with a chart of your latest scores
 - Blocks that fly off one by one with particles, and support for the system's reduced motion setting
 - Synthesized sounds and matching haptics
-- The running game, highscore and settings are saved on the device
+- Running games, highscore, statistics, achievements and settings are saved on the device
 - English and German; the app follows the device language and falls back to English
 
 Requires Android 8.0 (API 26) or newer.
@@ -30,6 +36,22 @@ Requires Android 8.0 (API 26) or newer.
 - The combo goes up with every clear and ends on the third move in a row without one.
 - The game is over when none of the remaining pieces fits.
 - The color palette changes every 5,000 to 8,000 points.
+
+### Undo
+
+Each game lets you take back one move. Board, pieces, score, combo, colors and, if that move raised it,
+the highscore return to what they were. Achievements stay unlocked.
+
+### Zen mode
+
+When nothing fits any more, zen mode clears at least three neighboring rows or columns, enough for each
+remaining piece, and the game goes on. Clearing space earns no points and keeps the combo. The zen game is
+saved next to the normal one, so you can switch between them. It counts for neither the highscore nor the
+statistics, and only for its own achievement.
+
+### Statistics
+
+Every finished normal game counts, including one you give up for a new game. The chart shows the last 50 scores.
 
 ### Smart pieces
 
@@ -65,4 +87,5 @@ For a signed release, create `keystore.properties` with `storeFile`, `storePassw
 
 - Font: Google Sans Flex, SIL Open Font License, reduced to Latin characters. The license text is in
   [`app/src/main/assets/licenses`](app/src/main/assets/licenses).
-- Icons: Material Symbols, Apache License 2.0.
+- Icons: Material Symbols, Apache License 2.0. The icons for achievements, undo, zen mode and statistics
+  were drawn for this app.

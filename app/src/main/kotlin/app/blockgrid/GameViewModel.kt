@@ -2,10 +2,13 @@ package app.blockgrid
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.blockgrid.core.Achievement
+import app.blockgrid.core.Achievements
 import app.blockgrid.core.Breather
 import app.blockgrid.core.DealContext
 import app.blockgrid.core.GameRules
@@ -42,6 +45,12 @@ class GameViewModel(
 
     /** [statistics] without the game that has just ended, for the case that its last move is taken back. */
     private var statisticsBefore = Statistics()
+
+    var achievements by mutableStateOf(Achievements())
+        private set
+
+    /** Unlocked while playing, but not shown to the player yet. */
+    val freshUnlocks = mutableStateListOf<Achievement>()
 
     /** A game together with what is needed to take back its last move. */
     private class Run(
@@ -91,6 +100,11 @@ class GameViewModel(
             classic = saved.game?.toRun(saved.before)
             zen = saved.zen?.toRun(saved.zenBefore)
             zenOpen = saved.zenOpen && zen != null
+            // Whatever was achieved before achievements existed counts, without a fanfare.
+            val earlier = Achievements.reachedBy(GameState(score = highscore), statistics)
+            achievements = listOfNotNull(classic, zen).fold(saved.achievements.raisedTo(earlier)) { all, it ->
+                all.raisedTo(Achievements.reachedBy(it.game, statistics))
+            }
             loaded = true
             refillTray(classic)
             refillTray(zen)
@@ -105,7 +119,10 @@ class GameViewModel(
     /** Starts a new normal game. A zen game is not affected. */
     fun newGame() {
         zenOpen = false
-        resumable?.let { statistics += it }
+        resumable?.let {
+            statistics += it
+            award(mapOf(Achievement.GAMES_25 to statistics.games.toLong()))
+        }
         start(GameState(bestAtStart = highscore, seed = random.nextInt()))
     }
 
@@ -139,6 +156,7 @@ class GameViewModel(
         val result = GameRules.place(current.game, slot, row, col) ?: return null
         run = Run(result.after, current.game.takeUnless { it.undoUsed }, current.dealt, current.dealt).settled()
         if (!zenOpen) highscore = maxOf(highscore, result.after.score)
+        award(Achievements.reachedBy(result, statistics))
         if (!zenOpen) countIfOver()
         refillTray(run)
         persist()
@@ -191,10 +209,18 @@ class GameViewModel(
         val game = classic?.game?.takeIf { it.isGameOver } ?: return
         statisticsBefore = statistics
         statistics += game
+        award(mapOf(Achievement.GAMES_25 to statistics.games.toLong()))
+    }
+
+    /** Taking back a move takes back no achievement: it was reached, and it can only be reached once. */
+    private fun award(reached: Map<Achievement, Long>) {
+        val next = achievements.raisedTo(reached)
+        freshUnlocks += next.unlocked - achievements.unlocked
+        achievements = next
     }
 
     private fun persist() {
         val running = classic?.takeUnless { it.game.isGameOver }
-        store.save(Saved(settings, highscore, running?.game, running?.before, zen?.game, zen?.before, zenOpen, statistics))
+        store.save(Saved(settings, highscore, running?.game, running?.before, zen?.game, zen?.before, zenOpen, statistics, achievements))
     }
 }

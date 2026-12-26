@@ -26,13 +26,14 @@ import androidx.core.view.WindowCompat
 import app.blockgrid.GameViewModel
 import app.blockgrid.feedback.Haptics
 import app.blockgrid.feedback.SoundPlayer
+import app.blockgrid.ui.achievements.AchievementsScreen
 import app.blockgrid.ui.game.GameScreen
 import app.blockgrid.ui.home.HomeScreen
 import app.blockgrid.ui.settings.SettingsScreen
 import app.blockgrid.ui.statistics.StatisticsScreen
 import app.blockgrid.ui.theme.AppTheme
 
-private enum class Screen { HOME, GAME, SETTINGS, STATISTICS }
+private enum class Screen { HOME, GAME, SETTINGS, STATISTICS, ACHIEVEMENTS }
 
 @Composable
 fun App(viewModel: GameViewModel, sounds: SoundPlayer, haptics: Haptics) {
@@ -82,6 +83,8 @@ fun App(viewModel: GameViewModel, sounds: SoundPlayer, haptics: Haptics) {
                             onPlay = { viewModel.newGame(); screen = Screen.GAME },
                             onResume = { viewModel.openGame(); screen = Screen.GAME },
                             onZen = { viewModel.openZen(); screen = Screen.GAME },
+                            unlocked = viewModel.achievements.unlocked.size,
+                            onAchievements = { screen = Screen.ACHIEVEMENTS },
                             onStatistics = { screen = Screen.STATISTICS },
                             onSettings = { settingsFromGame = false; screen = Screen.SETTINGS },
                         )
@@ -105,6 +108,11 @@ fun App(viewModel: GameViewModel, sounds: SoundPlayer, haptics: Haptics) {
                             onChange = viewModel::updateSettings,
                             onBack = { screen = if (settingsFromGame) Screen.GAME else Screen.HOME },
                         )
+                    }
+
+                    Screen.ACHIEVEMENTS -> {
+                        SystemBarIcons(dark = MaterialTheme.colorScheme.background.luminance() > 0.4f)
+                        AchievementsScreen(viewModel.achievements, onBack = { screen = Screen.HOME })
                     }
 
                     Screen.STATISTICS -> {

@@ -68,4 +68,34 @@
     <string name="chart_order">Oldest to latest</string>
     <string name="chart_average">Average</string>
     <string name="chart_description" tools:ignore="PluralsCandidate">Scores of the last %1$d games, from %2$s to %3$s points, %4$s in the latest one</string>
+    <string name="achievements">Badges</string>
+    <string name="achievements_count" tools:ignore="PluralsCandidate">%1$d of %2$d unlocked</string>
+    <string name="achievement_unlocked_now">Badge unlocked</string>
+    <string name="achievement_unlocked">Unlocked</string>
+    <string name="achievement_locked">Locked</string>
+    <string name="achievement_progress" translatable="false">%1$s / %2$s</string>
+    <string name="ach_first_line">First ripple</string>
+    <string name="ach_first_line_text">Clear your first line</string>
+    <string name="ach_cross">Crossroads</string>
+    <string name="ach_cross_text">Clear a row and a column with one piece</string>
+    <string name="ach_four_lines">Four at once</string>
+    <string name="ach_four_lines_text">Clear %1$s lines with one piece</string>
+    <string name="ach_combo_5">Electrified</string>
+    <string name="ach_combo_5_text">Reach a combo of %1$s</string>
+    <string name="ach_combo_10">On fire</string>
+    <string name="ach_combo_10_text">Reach a combo of %1$s</string>
+    <string name="ach_clean_board">Spotless</string>
+    <string name="ach_clean_board_text">Clear the whole board</string>
+    <string name="ach_score_10k">Summit</string>
+    <string name="ach_score_10k_text">Score %1$s points in one game</string>
+    <string name="ach_score_50k">Lift-off</string>
+    <string name="ach_score_50k_text">Score %1$s points in one game</string>
+    <string name="ach_colors">True colors</string>
+    <string name="ach_colors_text">See %1$s color changes in one game</string>
+    <string name="ach_lines_500">High tide</string>
+    <string name="ach_lines_500_text">Clear %1$s lines in total</string>
+    <string name="ach_games_25">Regular</string>
+    <string name="ach_games_25_text">Finish %1$s games</string>
+    <string name="ach_zen_100">Inner balance</string>
+    <string name="ach_zen_100_text">Clear %1$s lines in one zen game</string>
 </resources>
